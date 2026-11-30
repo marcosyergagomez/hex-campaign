@@ -53,14 +53,14 @@ Si hay que pasar el propietario, el dominio sortea entre quien sigue y no está 
 | Campo | Cuenta |
 | --- | --- |
 | `players` | Cuentas activas con el correo confirmado. |
-| `players_online` | Jugadores distintos con una sesión que aún sirve: no ha caducado, la última visita cae dentro del mismo plazo de inactividad de la sesión, y la cuenta sigue activa y confirmada. Dos navegadores del mismo jugador cuentan una vez. |
+| `playing` | Jugadores distintos que tienen abierta ahora la ficha de una campaña, con la pestaña a la vista. Dos pestañas del mismo jugador cuentan una. El listado, los mapas y el perfil no cuentan. Al salir o al ocultar la pestaña deja de contar; si el navegador se cierra sin avisar, deja de contar a los 25 segundos. |
 | `campaigns` | Todas las filas, incluida la fase `setup`. |
 | `campaigns_live` | Fase `orders` o `battles`. |
 | `campaigns_preparing` | Fase `recruiting`, `placing` o `preparing`. |
 | `campaigns_finished` | Fase `finished`. |
 | `maps` | Mapas guardados. |
 
-La fase `setup` entra en `campaigns` y en ninguno de los tres grupos. El recuento lee columnas y tablas. No abre el JSON de una campaña y no añade un campo en `projection.py`. El proceso retiene la cifra 30 segundos; la respuesta sigue llevando `cache-control: no-store`. Los contadores de `telemetry.py` no salen en este cuerpo.
+La fase `setup` entra en `campaigns` y en ninguno de los tres grupos. El recuento lee columnas y tablas. No abre el JSON de una campaña y no añade un campo en `projection.py`. `GET /api/overview` sigue sin sesión y sin cookie. `GET /api/overview/stream` empuja el mismo cuerpo cuando cambia quién está jugando, o cuando se guarda un usuario, una campaña o un mapa. Varios avisos seguidos comparten un solo recuento. El latido es `POST /api/presence` con sesión, origen y `X-CSRF-Token`. La respuesta de lectura sigue llevando `cache-control: no-store`. Los contadores de `telemetry.py` no salen en este cuerpo.
 
 ## Errores, topes y pruebas
 

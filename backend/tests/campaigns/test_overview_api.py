@@ -1,6 +1,6 @@
 """The landing counts columns and live sessions, and never opens a document."""
 
-import time
+import threading
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -9,10 +9,15 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from fastapi.testclient import TestClient
 
+from api.player_session import CSRF_COOKIE, CSRF_HEADER
 from apps.accounts.models import PlayerSession, User
 from apps.accounts.sessions import open_session
+from apps.accounts.throttle import clear_login_limits
 from apps.campaigns.models import Campaign, CampaignMap
 from apps.campaigns.overview import Overview, clear_overview_cache, public_overview
+from apps.campaigns.overview_live import fanout, note_overview_changed
+from apps.campaigns.presence import clear as leave_campaign
+from apps.campaigns.presence import clear_presence, mark
 from apps.campaigns.records import create_campaign
 from config.asgi import application
 
@@ -35,7 +40,11 @@ RULES = {
 @pytest.fixture(autouse=True)
 def _fresh_overview():
     clear_overview_cache()
+    clear_presence()
+    fanout.reset()
     yield
+    fanout.reset()
+    clear_presence()
     clear_overview_cache()
 
 
@@ -132,7 +141,7 @@ def test_public_overview_counts_live_sessions_and_phases(settings) -> None:
 
     assert public_overview(now=moment) == Overview(
         players=4,
-        players_online=2,
+        playing=0,
         campaigns=7,
         campaigns_live=2,
         campaigns_preparing=3,
@@ -141,15 +150,50 @@ def test_public_overview_counts_live_sessions_and_phases(settings) -> None:
     )
 
 
+def test_overlapping_callers_share_one_count(monkeypatch) -> None:
+    started = threading.Event()
+    release = threading.Event()
+    calls: list[int] = []
+
+    def slow(now: datetime) -> Overview:
+        del now
+        calls.append(1)
+        started.set()
+        assert release.wait(2)
+        return Overview(1, 0, 0, 0, 0, 0, 0)
+
+    monkeypatch.setattr("apps.campaigns.overview._count", slow)
+    found: list[Overview] = []
+
+    def caller() -> None:
+        found.append(public_overview())
+
+    first = threading.Thread(target=caller)
+    second = threading.Thread(target=caller)
+    first.start()
+    try:
+        assert started.wait(2)
+        second.start()
+        release.set()
+        first.join(2)
+        second.join(2)
+    finally:
+        release.set()
+        first.join(2)
+        second.join(2)
+
+    assert not first.is_alive()
+    assert not second.is_alive()
+    assert calls == [1]
+    assert found == [Overview(1, 0, 0, 0, 0, 0, 0), Overview(1, 0, 0, 0, 0, 0, 0)]
+
+
 @pytest.mark.django_db
-def test_public_overview_drops_a_snapshot_after_half_a_minute(monkeypatch) -> None:
+def test_a_new_player_shows_on_the_next_read() -> None:
     _player("overview-cache@example.com", "mesa_cache")
+    clear_overview_cache()
     first = public_overview()
     _player("overview-later@example.com", "mesa_later")
-    assert public_overview().players == first.players
-
-    started = time.monotonic()
-    monkeypatch.setattr("apps.campaigns.overview.time.monotonic", lambda: started + 31)
     assert public_overview().players == first.players + 1
 
 
@@ -167,7 +211,7 @@ def test_public_overview_does_not_read_the_document(settings) -> None:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_overview_route_is_public_and_keeps_a_short_snapshot() -> None:
+def test_overview_route_is_public_and_shows_a_new_player() -> None:
     _player("overview-ada@example.com", "mesa_ada")
     _player("overview-pending@example.com", "mesa_wait", verified=False)
 
@@ -178,7 +222,7 @@ def test_overview_route_is_public_and_keeps_a_short_snapshot() -> None:
         body = first.json()
         assert set(body) == {
             "players",
-            "players_online",
+            "playing",
             "campaigns",
             "campaigns_live",
             "campaigns_preparing",
@@ -187,7 +231,7 @@ def test_overview_route_is_public_and_keeps_a_short_snapshot() -> None:
         }
         assert body == {
             "players": 1,
-            "players_online": 0,
+            "playing": 0,
             "campaigns": 0,
             "campaigns_live": 0,
             "campaigns_preparing": 0,
@@ -198,8 +242,89 @@ def test_overview_route_is_public_and_keeps_a_short_snapshot() -> None:
 
         _player("overview-boa@example.com", "mesa_boa")
         second = client.get("/api/overview")
-        assert second.json()["players"] == 1
+        assert second.json()["players"] == 2
 
+
+@pytest.mark.django_db
+def test_playing_is_who_is_looking_and_a_repeat_does_not_add_another() -> None:
+    assert mark(41) is True
+    assert mark(41) is False
+    assert mark(42) is True
+    assert public_overview().playing == 2
+    assert leave_campaign(41) is True
+    clear_overview_cache()
+    assert public_overview().playing == 1
+    assert leave_campaign(41) is False
+
+
+@pytest.mark.django_db
+def test_a_missed_heartbeat_stops_counting(monkeypatch) -> None:
+    moment = {"now": 1_000.0}
+    monkeypatch.setattr("apps.campaigns.presence._clock", lambda: moment["now"])
+    assert mark(7) is True
+    moment["now"] = 1_000.0 + 26
+    clear_overview_cache()
+    assert public_overview().playing == 0
+
+
+@pytest.mark.django_db
+def test_looking_pushes_a_new_snapshot_to_the_landing() -> None:
+    queue = fanout.subscribe("203.0.113.9")
+    try:
+        assert mark(41) is True
+        note_overview_changed()
+        assert queue.get_nowait()["playing"] == 1
+        assert mark(41) is False
+        assert queue.empty()
+    finally:
+        fanout.unsubscribe("203.0.113.9", queue)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_presence_requires_a_session_and_drops_when_the_player_leaves() -> None:
+    clear_login_limits()
+    user = _player("overview-play@example.com", "mesa_play")
+    with TestClient(application, base_url="https://testserver") as client:
+        denied = client.post(
+            "/api/presence",
+            json={"playing": True},
+            headers={"origin": "http://testserver"},
+        )
+        assert denied.status_code == 401
+
+        logged = client.post(
+            "/api/session",
+            json={"email": user.email, "password": PASSWORD},
+            headers={"origin": "http://testserver"},
+        )
+        assert logged.status_code == 200, logged.text
+        token = client.cookies.get(CSRF_COOKIE)
+        headers = {"origin": "http://testserver", CSRF_HEADER: token or ""}
+        started = client.post("/api/presence", json={"playing": True}, headers=headers)
+        assert started.status_code == 204, started.text
+        assert public_overview().playing == 1
+        again = client.post("/api/presence", json={"playing": True}, headers=headers)
+        assert again.status_code == 204, again.text
+        assert public_overview().playing == 1
+        stopped = client.post("/api/presence", json={"playing": False}, headers=headers)
+        assert stopped.status_code == 204, stopped.text
         clear_overview_cache()
-        third = client.get("/api/overview")
-        assert third.json()["players"] == 2
+        assert public_overview().playing == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_overview_stream_opens_with_a_snapshot_and_caps_one_address() -> None:
+    fanout.subscribe("testclient")
+    fanout.subscribe("testclient")
+    with TestClient(application, base_url="https://testserver") as client:
+        denied = client.get("/api/overview/stream")
+        assert denied.status_code == 429
+    fanout.reset()
+
+    with TestClient(application, base_url="https://testserver") as client:
+        with client.stream("GET", "/api/overview/stream") as response:
+            assert response.status_code == 200, response.text
+            assert "text/event-stream" in response.headers["content-type"]
+            line = next(response.iter_lines())
+            assert line.startswith("data: ")
+            assert '"playing"' in line

@@ -37,7 +37,7 @@ Cada escritura de juego comprueba la sesión de jugador, el origen y la cabecera
 
 El listado, el pulso y la vista previa de una invitación leen columnas (`phase`, `revision`, `turn`, `seat_limit`, `occupied`). Una consulta nueva de listado añade el campo en `projection.py` y lo rellena en el mismo `save`.
 
-La portada pública es `GET /api/overview`, en `apps/campaigns/overview.py`. Devuelve enteros de columnas y tablas. No abre el documento y no publica los contadores de `telemetry.py`.
+La portada pública es `GET /api/overview` y el canal `GET /api/overview/stream`. `playing` es quien tiene abierta la ficha de una campaña (`apps/campaigns/presence.py`). El resto son columnas y tablas, en `apps/campaigns/overview.py`. No abre el documento y no publica los contadores de `telemetry.py`.
 
 La respuesta de juego es la vista de ese jugador. Las órdenes ajenas permanecen ocultas, también para el propietario.
 

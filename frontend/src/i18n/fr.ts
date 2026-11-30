@@ -68,7 +68,7 @@ export const fr: Record<MessageKey, string> = {
     "Une carte de campagne pour figurines. Les ordres se verrouillent ici ; la bataille se joue sur la table.",
   overviewTitle: "La table",
   overviewPlayers: "Joueurs",
-  overviewOnline: "À la table",
+  overviewOnline: "En jeu",
   overviewCampaigns: "Campagnes",
   overviewLive: "En cours",
   overviewPreparing: "Préparées",

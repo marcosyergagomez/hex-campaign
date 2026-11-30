@@ -37,8 +37,15 @@ textarea {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(320px, 460px);
   background:
-    linear-gradient(90deg, rgba(8, 6, 4, 0.12) 0%, rgba(8, 6, 4, 0.28) 48%, rgba(8, 6, 4, 0.86) 100%),
+    linear-gradient(180deg, rgba(8, 6, 4, 0.18) 0%, rgba(8, 6, 4, 0) 34%, rgba(8, 6, 4, 0.62) 100%),
+    linear-gradient(90deg, rgba(8, 6, 4, 0.28) 0%, rgba(8, 6, 4, 0.05) 46%, rgba(8, 6, 4, 0.82) 100%),
     url("/login-war-table.jpg") center / cover no-repeat;
+}
+
+/* The mark shares .circle-menu, which is positioned. On the gate it has to
+   leave the grid or it steals the first cell and dumps the form below the art. */
+.gate > .language {
+  position: fixed;
 }
 
 .gate-story {
@@ -75,35 +82,97 @@ textarea {
 }
 
 .gate-board {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.8rem, 1fr));
-  gap: 10px;
+  position: relative;
   width: min(100%, 36rem);
   margin: 28px 0 0;
 }
 
-.gate-board div {
+.gate-rows {
+  display: grid;
+  gap: 10px;
+}
+
+.gate-board dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.gate-phases div:last-child {
+  grid-column: 1 / -1;
+}
+
+.gate-board dl div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 4.5rem;
   margin: 0;
   padding: 10px 12px 8px;
-  background: rgba(12, 9, 7, 0.55);
+  background: rgba(8, 6, 4, 0.78);
   border: 1px solid var(--line);
   backdrop-filter: blur(4px);
 }
 
 .gate-board dt {
   margin: 0;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 0.68rem;
+  line-height: 1.25;
   color: var(--gold);
 }
 
 .gate-board dd {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-family: Cinzel, Palatino, serif;
   font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--ink);
+}
+
+.gate-board-pending {
+  animation: gate-board-wait 1.2s ease-in-out infinite;
+}
+
+.gate-board-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes gate-board-wait {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-board-pending {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+@media (min-width: 1100px) {
+  .gate-rows > dl:first-child {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .gate-board dl.gate-phases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gate-board dl.gate-phases div:last-child {
+    grid-column: auto;
+  }
 }
 
 .gate-story .gate-board-note {
@@ -122,6 +191,24 @@ textarea {
   flex-direction: column;
   justify-content: flex-start;
   overflow-y: auto;
+}
+
+@media (min-width: 801px) {
+  .gate {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .gate-story {
+    padding: 72px 72px 56px;
+  }
+
+  .panel {
+    min-height: 0;
+    justify-content: safe center;
+    padding-top: 36px;
+    padding-bottom: 36px;
+  }
 }
 
 .tabs {

@@ -7,15 +7,15 @@ does not publish the in-process counters in ``telemetry``.
 import threading
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from django.conf import settings
 from django.db.models import Count
 from django.utils import timezone
 
-from apps.accounts.models import PlayerSession, User
+from apps.accounts.models import User
 from apps.campaigns.errors import PREPARED_PHASES, RUNNING_PHASES
 from apps.campaigns.models import Campaign, CampaignMap
+from apps.campaigns.presence import playing_count
 
 # A landing paint should not recount the tables. Half a minute is enough.
 _TTL_SECONDS = 30.0
@@ -24,7 +24,7 @@ _TTL_SECONDS = 30.0
 @dataclass(frozen=True)
 class Overview:
     players: int
-    players_online: int
+    playing: int
     campaigns: int
     campaigns_live: int
     campaigns_preparing: int
@@ -49,20 +49,19 @@ def public_overview(now: datetime | None = None) -> Overview:
 
     Passing ``now`` reads that instant and leaves the cache alone, so a test
     can pin the session deadline without serving a stale snapshot.
+
+    A public caller shares one count. The lock stays held while the tables
+    are read, so a burst cannot start a second scan before the snapshot exists.
     """
-    global _board, _cached_at
-    if now is None:
-        with _lock:
-            fresh = _fresh()
+    if now is not None:
+        return _count(now)
+    with _lock:
+        fresh = _fresh()
         if fresh is not None:
             return fresh
-    moment = timezone.now() if now is None else now
-    counted = _count(moment)
-    if now is None:
-        with _lock:
-            _board = counted
-            _cached_at = time.monotonic()
-    return counted
+        counted = _count(timezone.now())
+        _store(counted)
+        return counted
 
 
 def _fresh() -> Overview | None:
@@ -73,23 +72,19 @@ def _fresh() -> Overview | None:
     return _board
 
 
+def _store(counted: Overview) -> None:
+    # Caller holds ``_lock``. The snapshot and its clock move together.
+    global _board, _cached_at
+    _board = counted
+    _cached_at = time.monotonic()
+
+
 def _count(now: datetime) -> Overview:
+    del now
     phases = _phases()
-    idle_cutoff = now - timedelta(seconds=settings.SESSION_IDLE_SECONDS)
-    online = (
-        PlayerSession.objects.filter(
-            expires_at__gt=now,
-            last_seen_at__gt=idle_cutoff,
-            user__is_active=True,
-            user__email_verified_at__isnull=False,
-        )
-        .values("user_id")
-        .distinct()
-        .count()
-    )
     return Overview(
         players=User.objects.filter(is_active=True, email_verified_at__isnull=False).count(),
-        players_online=online,
+        playing=playing_count(),
         campaigns=sum(phases.values()),
         campaigns_live=_total(phases, RUNNING_PHASES),
         campaigns_preparing=_total(phases, PREPARED_PHASES),
@@ -104,7 +99,7 @@ def _phases() -> dict[str, int]:
     for row in rows:
         phase = row["phase"]
         total = row["total"]
-        if isinstance(phase, str) and isinstance(total, int):
+        if isinstance(phase, str) and isinstance(total, int) and not isinstance(total, bool):
             found[phase] = total
     return found
 

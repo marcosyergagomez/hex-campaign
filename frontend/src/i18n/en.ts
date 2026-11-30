@@ -66,7 +66,7 @@ export const en = {
     "A campaign map for miniatures. Orders are locked here; the battle is played on the table.",
   overviewTitle: "The table",
   overviewPlayers: "Players",
-  overviewOnline: "At the table",
+  overviewOnline: "Playing",
   overviewCampaigns: "Campaigns",
   overviewLive: "In progress",
   overviewPreparing: "Prepared",

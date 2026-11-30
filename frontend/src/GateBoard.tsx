@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react"
 
-import { loadOverview, type Overview } from "./api"
+import { loadOverview, openOverviewStream, type Overview } from "./api"
 import type { MessageKey } from "./i18n/catalog"
 import { useI18n } from "./i18n/language"
 
-const FIGURES: readonly { key: MessageKey; field: keyof Overview }[] = [
+const HEADLINE: readonly { key: MessageKey; field: keyof Overview }[] = [
   { key: "overviewPlayers", field: "players" },
-  { key: "overviewOnline", field: "players_online" },
+  { key: "overviewOnline", field: "playing" },
   { key: "overviewCampaigns", field: "campaigns" },
+  { key: "overviewMaps", field: "maps" },
+]
+
+const PHASES: readonly { key: MessageKey; field: keyof Overview }[] = [
   { key: "overviewLive", field: "campaigns_live" },
   { key: "overviewPreparing", field: "campaigns_preparing" },
   { key: "overviewFinished", field: "campaigns_finished" },
-  { key: "overviewMaps", field: "maps" },
 ]
 
 export function GateBoard() {
@@ -21,19 +24,39 @@ export function GateBoard() {
 
   useEffect(() => {
     let current = true
-    loadOverview()
-      .then((found) => {
-        if (current) {
-          setBoard(found)
+    let seen = false
+    const controller = new AbortController()
+    let retry = 0
+
+    const accept = (found: Overview) => {
+      if (!current) {
+        return
+      }
+      seen = true
+      setBoard(found)
+      setFailed(false)
+    }
+
+    loadOverview().then(accept).catch(() => {
+      if (current && !seen) {
+        setFailed(true)
+      }
+    })
+
+    const listen = () => {
+      openOverviewStream(accept, controller.signal).catch(() => {
+        if (!current || controller.signal.aborted) {
+          return
         }
+        retry = window.setTimeout(listen, 2000)
       })
-      .catch(() => {
-        if (current) {
-          setFailed(true)
-        }
-      })
+    }
+    listen()
+
     return () => {
       current = false
+      controller.abort()
+      window.clearTimeout(retry)
     }
   }, [])
 
@@ -44,21 +67,36 @@ export function GateBoard() {
       </p>
     )
   }
-  if (!board) {
-    return (
-      <p className="gate-board-note" role="status">
-        {t("overviewLoading")}
-      </p>
-    )
-  }
+
   return (
-    <dl className="gate-board" aria-label={t("overviewTitle")}>
-      {FIGURES.map((figure) => (
-        <div key={figure.field}>
-          <dt>{t(figure.key)}</dt>
-          <dd>{board[figure.field].toLocaleString(language)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="gate-board" aria-busy={board ? undefined : true}>
+      {board ? null : (
+        <p className="gate-board-status" role="status">
+          {t("overviewLoading")}
+        </p>
+      )}
+      <div className="gate-rows" role="group" aria-label={t("overviewTitle")}>
+        <dl>
+          {HEADLINE.map((figure) => (
+            <div key={figure.field}>
+              <dt>{t(figure.key)}</dt>
+              <dd className={board ? undefined : "gate-board-pending"}>
+                {board ? board[figure.field].toLocaleString(language) : "\u00a0"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <dl className="gate-phases">
+          {PHASES.map((figure) => (
+            <div key={figure.field}>
+              <dt>{t(figure.key)}</dt>
+              <dd className={board ? undefined : "gate-board-pending"}>
+                {board ? board[figure.field].toLocaleString(language) : "\u00a0"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
   )
 }

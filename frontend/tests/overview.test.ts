@@ -5,7 +5,7 @@ import { loadOverview } from "../src/api/overview"
 
 const BOARD = {
   players: 2,
-  players_online: 1,
+  playing: 1,
   campaigns: 4,
   campaigns_live: 1,
   campaigns_preparing: 2,
@@ -24,12 +24,12 @@ function respond(body: unknown, status = 200): Response {
   })
 }
 
-it("reads the public figures", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => respond(BOARD)),
-  )
+it("reads the public figures without sending the session cookie", async () => {
+  const fetchMock = vi.fn(async () => respond(BOARD))
+  vi.stubGlobal("fetch", fetchMock)
   await expect(loadOverview()).resolves.toEqual(BOARD)
+  const init = fetchMock.mock.calls[0]?.[1] as RequestInit
+  expect(init.credentials).toBe("omit")
 })
 
 it("rejects a body that is not the contract", async () => {

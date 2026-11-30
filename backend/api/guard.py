@@ -41,7 +41,7 @@ _ACCOUNT_LIMITED = {
     "/api/password-reset",
     "/api/password-reset/confirm",
 }
-_PLAY_PREFIXES = ("/api/campaigns", "/api/maps", "/api/invitations")
+_PLAY_PREFIXES = ("/api/campaigns", "/api/maps", "/api/invitations", "/api/presence")
 _MUTATING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _TOO_MANY = "Demasiados intentos. Prueba de nuevo en unos minutos."
 _TOO_LARGE = "La solicitud es demasiado grande."
@@ -155,6 +155,8 @@ async def _reject(send: Send, scope: Scope, status: int, message: str) -> None:
 
 
 def _body_limit(path: str) -> int | None:
+    if path == "/api/presence":
+        return _ACCOUNT_BODY
     if path in _BODY_LIMITED:
         return _ACCOUNT_BODY
     if path.startswith(("/api/campaigns", "/api/invitations")):

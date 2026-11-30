@@ -13,12 +13,13 @@ vi.mock("../../src/api", async () => {
   return {
     ...actual,
     loadOverview: vi.fn(),
+    openOverviewStream: vi.fn(() => new Promise(() => undefined)),
   }
 })
 
 const FIGURES = {
   players: 12,
-  players_online: 4,
+  playing: 4,
   campaigns: 7,
   campaigns_live: 2,
   campaigns_preparing: 3,
@@ -40,7 +41,7 @@ it("shows the public figures after the landing count", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("Contando la mesa…")
   expect(await screen.findByLabelText("La mesa")).toBeInTheDocument()
   expect(screen.getByText("Jugadores")).toBeInTheDocument()
-  expect(screen.getByText("En la mesa")).toBeInTheDocument()
+  expect(screen.getByText("Jugando")).toBeInTheDocument()
   expect(screen.getByText("En curso")).toBeInTheDocument()
   expect(screen.getByText("Preparadas")).toBeInTheDocument()
   expect(screen.getByText("Finalizadas")).toBeInTheDocument()
@@ -53,9 +54,7 @@ it("shows the public figures after the landing count", async () => {
 it("keeps the landing usable when the count fails", async () => {
   vi.mocked(loadOverview).mockRejectedValue(new Error("down"))
   page(<GateBoard />)
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    "Las cifras de la mesa no están disponibles.",
-  )
+  expect(await screen.findByText("Las cifras de la mesa no están disponibles.")).toBeInTheDocument()
   expect(screen.queryByLabelText("La mesa")).not.toBeInTheDocument()
 })
 

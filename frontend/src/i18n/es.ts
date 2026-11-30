@@ -68,7 +68,7 @@ export const es: Record<MessageKey, string> = {
     "Mapa de campaña para miniaturas. Las órdenes se cierran aquí; la batalla se juega en la mesa.",
   overviewTitle: "La mesa",
   overviewPlayers: "Jugadores",
-  overviewOnline: "En la mesa",
+  overviewOnline: "Jugando",
   overviewCampaigns: "Campañas",
   overviewLive: "En curso",
   overviewPreparing: "Preparadas",
