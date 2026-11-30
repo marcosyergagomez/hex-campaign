@@ -1,8 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import {
+  ApiError,
   claimCampaignColor,
   expelCampaignMember,
+  getCampaign,
   inviteCampaignPlayer,
   markCampaignReady,
   restoreCampaignMember,
@@ -26,6 +28,12 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
   const { t } = useI18n()
   const campaign = session.campaign
   const [admins, setAdmins] = useState<string[]>([])
+  const [starting, setStarting] = useState(false)
+  const [revokedLinkId, setRevokedLinkId] = useState<string | null>(null)
+  useEffect(() => {
+    setAdmins([])
+    setRevokedLinkId(null)
+  }, [campaign?.id])
   if (!campaign || campaign.phase !== "recruiting") return null
   const loaded = campaign
   const activeMembers = loaded.members.filter((member) => member.status === "active")
@@ -54,17 +62,37 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
 
   async function saveRules(rules: CampaignRules) {
     if (session.busy) throw new Error("busy")
+    const campaignId = loaded.id
+    let revision = loaded.revision
+    let name = loaded.name
     session.setBusy(true)
     try {
-      await session.mutateCampaign(() =>
-        updateCampaignRules(loaded.id, loaded.revision, loaded.name, rules),
-      )
-      if (session.mounted.current) session.setErrors({})
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          session.accept(await updateCampaignRules(campaignId, revision, name, rules))
+          if (session.mounted.current && session.campaignRef.current?.id === campaignId) {
+            session.setErrors({})
+          }
+          return
+        } catch (error: unknown) {
+          if (!(error instanceof ApiError) || error.status !== 409 || attempt === 1) throw error
+          const fresh = await getCampaign(campaignId)
+          if (session.campaignRef.current?.id !== campaignId) throw error
+          session.accept(fresh, true)
+          if (fresh.revision === revision) throw error
+          revision = fresh.revision
+          name = fresh.name
+        }
+      }
     } catch (error: unknown) {
-      if (session.mounted.current) session.setErrors(presentError(error, "lobbyRulesFailed"))
+      if (session.mounted.current && session.campaignRef.current?.id === campaignId) {
+        session.setErrors(presentError(error, "lobbyRulesFailed"))
+      }
       throw error
     } finally {
-      if (session.mounted.current) session.setBusy(false)
+      if (session.mounted.current && session.campaignRef.current?.id === campaignId) {
+        session.setBusy(false)
+      }
     }
   }
 
@@ -118,6 +146,7 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
         <MembersPanel
           campaign={campaign}
           busy={session.busy}
+          starting={starting}
           canInvite={canInvite}
           canStart={canStart}
           seatsFull={seatsFull}
@@ -137,7 +166,10 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
                   member.player_id === id && member.status === "active" && member.role === "player",
               ),
             )
-            void session.applyCampaign(() => startCampaign(loaded.id, loaded.revision, ids))
+            setStarting(true)
+            void session.applyCampaign(() => startCampaign(loaded.id, loaded.revision, ids)).finally(() => {
+              setStarting(false)
+            })
           }}
           onRestore={(playerId) => {
             void session.applyCampaign(() =>
@@ -151,8 +183,20 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
           }}
         />
       </div>
-      {canLink ? <InviteLinkButton campaignId={loaded.id} disabled={session.busy} /> : null}
-      {staff ? <PendingInvitations campaignId={loaded.id} disabled={session.busy} /> : null}
+      {canLink ? (
+        <InviteLinkButton
+          campaignId={loaded.id}
+          disabled={session.busy}
+          revokedId={revokedLinkId}
+        />
+      ) : null}
+      {staff ? (
+        <PendingInvitations
+          campaignId={loaded.id}
+          disabled={session.busy}
+          onRevoke={setRevokedLinkId}
+        />
+      ) : null}
     </>
   )
 }

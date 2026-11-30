@@ -5,6 +5,7 @@ import { InvitePanel } from "../InvitePanel"
 export function MembersPanel({
   campaign,
   busy,
+  starting = false,
   canInvite,
   canStart,
   seatsFull,
@@ -15,6 +16,7 @@ export function MembersPanel({
 }: {
   campaign: CampaignDetail
   busy: boolean
+  starting?: boolean
   canInvite: boolean
   canStart: boolean
   seatsFull: boolean
@@ -62,7 +64,7 @@ export function MembersPanel({
           {canInvite && onInvite ? <InvitePanel busy={busy} onInvite={onInvite} /> : null}
           {campaign.you?.role === "owner" && onStart ? (
             <button type="button" disabled={busy || !canStart} onClick={onStart}>
-              {busy ? t("startingCampaign") : t("startCampaign")}
+              {starting ? t("startingCampaign") : t("startCampaign")}
             </button>
           ) : null}
           {campaign.you?.role === "owner" && !canStart ? (

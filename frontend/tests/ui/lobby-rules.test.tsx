@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { beforeEach, expect, it, vi } from "vitest"
 
 import {
+  ApiError,
   DEFAULT_CAMPAIGN_RULES,
   getCampaign,
   getCampaignPulse,
@@ -15,6 +16,7 @@ import {
   type CampaignDetail,
   type CampaignMember,
 } from "../../src/api"
+import { LobbyRulesForm } from "../../src/pages/campaign/LobbyRulesForm"
 import { LanguageProvider } from "../../src/i18n/language"
 import { CampaignDetailPage } from "../../src/pages/CampaignDetailPage"
 
@@ -189,4 +191,69 @@ it("shows the turn deadline, silence and inactivity during the war", async () =>
   expect(status).toHaveTextContent("El plazo de órdenes se ha cumplido.")
   expect(status).toHaveTextContent("Ana lleva 1 de 2 turnos sin orden")
   expect(status).toHaveTextContent("Boa quedó inactivo por no cerrar órdenes")
+})
+
+it("keeps an unsaved seat change when another action moves the revision", () => {
+  const table = campaign()
+  const { rerender } = render(
+    <LanguageProvider>
+      <LobbyRulesForm campaign={table} busy={false} onSave={vi.fn()} />
+    </LanguageProvider>,
+  )
+  return userEvent.selectOptions(screen.getByLabelText("Jugadores"), "2").then(() => {
+    rerender(
+      <LanguageProvider>
+        <LobbyRulesForm campaign={{ ...table, revision: 5 }} busy={false} onSave={vi.fn()} />
+      </LanguageProvider>,
+    )
+    expect(screen.getByLabelText("Jugadores")).toHaveValue("2")
+  })
+})
+
+it("shows the battle deadline when a report is past due", async () => {
+  vi.mocked(getCampaign).mockResolvedValue(campaign({
+    phase: "battles",
+    battles: [{
+      id: "b1",
+      q: 0,
+      r: 0,
+      army_ids: [],
+      players: ["p1", "p2"],
+      result: null,
+      reverted: false,
+      due: true,
+      conflict: false,
+      yours: null,
+    }],
+  }))
+  page(<CampaignDetailPage />)
+  const status = await screen.findByRole("region", { name: "Plazos" })
+  expect(status).toHaveTextContent("Plazo de batallas: 7 días")
+  expect(status).toHaveTextContent("El plazo de una batalla se ha cumplido.")
+})
+
+it("saves rules again with the revision read after a 409", async () => {
+  const table = campaign()
+  vi.mocked(getCampaign)
+    .mockResolvedValueOnce(table)
+    .mockResolvedValueOnce({ ...table, revision: 5 })
+  vi.mocked(updateCampaignRules)
+    .mockRejectedValueOnce(new ApiError(409, {}))
+    .mockImplementation(async (_id, revision, name, rules) => ({
+      ...table,
+      revision: revision + 1,
+      name,
+      rules,
+    }))
+  page(<CampaignDetailPage />)
+  await userEvent.selectOptions(await screen.findByLabelText("Jugadores"), "2")
+  await userEvent.click(screen.getByRole("button", { name: "Guardar reglas" }))
+  await waitFor(() => expect(updateCampaignRules).toHaveBeenCalledTimes(2))
+  expect(updateCampaignRules).toHaveBeenNthCalledWith(
+    2,
+    ID,
+    5,
+    "Costa norte",
+    expect.objectContaining({ seats: 2 }),
+  )
 })

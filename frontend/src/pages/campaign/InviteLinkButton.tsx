@@ -18,13 +18,16 @@ async function copyText(value: string): Promise<boolean> {
 export function InviteLinkButton({
   campaignId,
   disabled = false,
+  revokedId = null,
 }: {
   campaignId: string
   disabled?: boolean
+  revokedId?: string | null
 }) {
   const { t, text } = useI18n()
   const mounted = useRef(true)
   const [pending, setPending] = useState(false)
+  const [linkId, setLinkId] = useState<string | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
@@ -36,16 +39,31 @@ export function InviteLinkButton({
     }
   }, [])
 
+  useEffect(() => {
+    setLinkId(null)
+    setUrl(null)
+    setCopied(false)
+    setErrors({})
+  }, [campaignId])
+
+  useEffect(() => {
+    if (!revokedId || revokedId !== linkId) return
+    setLinkId(null)
+    setUrl(null)
+    setCopied(false)
+  }, [revokedId, linkId])
+
   async function publish() {
     if (pending || disabled) return
     setPending(true)
     setErrors({})
     setCopied(false)
     try {
-      const token = await createCampaignLink(campaignId)
-      const link = invitationUrl(token)
+      const created = await createCampaignLink(campaignId)
+      const link = invitationUrl(created.token)
       const wrote = await copyText(link)
       if (!mounted.current) return
+      setLinkId(created.id)
       setUrl(link)
       setCopied(wrote)
     } catch (error: unknown) {

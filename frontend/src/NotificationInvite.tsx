@@ -1,6 +1,12 @@
 import { useEffect, useRef } from "react"
 
-import { declineCampaignInvitation, joinCampaign, markNotificationRead } from "./api"
+import {
+  ApiError,
+  declineCampaignInvitation,
+  joinCampaign,
+  listReceivedInvitations,
+  markNotificationRead,
+} from "./api"
 import { useI18n } from "./i18n/language"
 import { presentError } from "./presentError"
 
@@ -44,9 +50,31 @@ export function NotificationInvite({
     onPending(true)
     onError({})
     try {
-      await joinCampaign(campaignId, revision)
-      if (unread) await markNotificationRead(noteId)
-      await onRefresh()
+      let current = revision
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          await joinCampaign(campaignId, current)
+          break
+        } catch (error: unknown) {
+          if (!(error instanceof ApiError) || error.status !== 409 || attempt === 1) throw error
+          const rows = await listReceivedInvitations()
+          const found = rows.find((item) => item.id.toLowerCase() === campaignId.toLowerCase())
+          if (!found || found.revision === current) throw error
+          current = found.revision
+        }
+      }
+      if (unread) {
+        try {
+          await markNotificationRead(noteId)
+        } catch {
+          // The seat is already taken; failing to mark the note must not hide that.
+        }
+      }
+      try {
+        await onRefresh()
+      } catch {
+        // Same as above: the player is in the campaign even if the tray fails to reload.
+      }
       if (!mounted.current) return
       onClose()
       onOpen(campaignId)

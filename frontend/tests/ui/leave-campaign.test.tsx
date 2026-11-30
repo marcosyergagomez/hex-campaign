@@ -129,3 +129,35 @@ it("reloads the campaign after a 409 and leaves once more", async () => {
   expect(leaveCampaign).toHaveBeenNthCalledWith(2, "abc", 4)
   expect(getCampaign).toHaveBeenCalledTimes(2)
 })
+
+it("does not put the campaign back when a stale list arrives after leaving", async () => {
+  const user = userEvent.setup()
+  let releaseList: (rows: CampaignSummary[]) => void = () => undefined
+  let calls = 0
+  vi.mocked(listCampaigns).mockImplementation(() => {
+    calls += 1
+    if (calls === 1) return Promise.resolve([summary()])
+    return new Promise((resolve) => {
+      releaseList = resolve
+    })
+  })
+  vi.mocked(getCampaign).mockResolvedValue(campaign(7))
+  let releaseLeave: (value: CampaignDetail) => void = () => undefined
+  vi.mocked(leaveCampaign).mockImplementation(
+    () => new Promise((resolve) => {
+      releaseLeave = resolve
+    }),
+  )
+  page(<CampaignListPage />)
+  await user.click(await screen.findByRole("button", { name: "Abandonar" }))
+  await user.click(screen.getByRole("button", { name: "Salir de la mesa" }))
+  const host = globalThis as {
+    __hexcampaignLive?: { handlers: Set<(event: { type: "campaigns" }) => void> }
+  }
+  host.__hexcampaignLive?.handlers.forEach((handler) => handler({ type: "campaigns" }))
+  expect(calls).toBe(2)
+  releaseLeave(campaign(8))
+  await waitFor(() => expect(screen.queryByText("La mesa")).not.toBeInTheDocument())
+  releaseList([summary()])
+  await waitFor(() => expect(screen.queryByText("La mesa")).not.toBeInTheDocument())
+})
