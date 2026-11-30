@@ -1,5 +1,5 @@
-import { ALIAS, ApiError, csrfHeaders, request } from "./http"
-import type { CampaignDetail } from "./campaignTypes"
+import { isPhase, type CampaignDetail, type CampaignPhase } from "./campaignTypes"
+import { ALIAS, ApiError, csrfHeaders, readInt, request } from "./http"
 import { readDetailCampaign } from "./readCampaign"
 
 export type PlayerSuggestion = { alias: string }
@@ -97,4 +97,111 @@ export async function joinCampaign(id: string, revision: number): Promise<Campai
   )
   if (!campaign) throw new ApiError(200, {})
   return campaign
+}
+
+export async function createCampaignLink(id: string): Promise<string> {
+  const data = await request(`/api/campaigns/${encodeURIComponent(id)}/links`, {
+    method: "POST",
+    headers: csrfHeaders(),
+  })
+  if (!data || typeof data !== "object" || !("token" in data)) throw new ApiError(201, {})
+  const token = (data as { token: unknown }).token
+  if (typeof token !== "string" || token.length === 0 || token.length > 128) throw new ApiError(201, {})
+  return token
+}
+
+export type ReceivedInvitation = {
+  id: string
+  name: string
+  revision: number
+}
+
+export async function listReceivedInvitations(): Promise<ReceivedInvitation[]> {
+  const data = await request("/api/invitations", { method: "GET" })
+  if (!Array.isArray(data) || data.length > 100) throw new ApiError(200, {})
+  const rows: ReceivedInvitation[] = []
+  for (const item of data) {
+    const row = readReceived(item)
+    if (row) rows.push(row)
+  }
+  return rows
+}
+
+export type InvitationPreview = {
+  id: string
+  name: string
+  phase: CampaignPhase
+  seats: number
+  occupied: number
+  revision: number
+  joined: boolean
+}
+
+export async function previewInvitation(token: string): Promise<InvitationPreview> {
+  const data = await request(`/api/invitations/${encodeURIComponent(token)}`, { method: "GET" })
+  const preview = readPreview(data)
+  if (!preview) throw new ApiError(200, {})
+  return preview
+}
+
+export async function acceptInvitation(token: string, revision: number): Promise<CampaignDetail> {
+  const campaign = readDetailCampaign(
+    await request(`/api/invitations/${encodeURIComponent(token)}/accept`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...csrfHeaders() },
+      body: JSON.stringify({ revision }),
+    }),
+  )
+  if (!campaign) throw new ApiError(200, {})
+  return campaign
+}
+
+function readReceived(value: unknown): ReceivedInvitation | null {
+  if (!value || typeof value !== "object") return null
+  const row = value as Record<string, unknown>
+  const revision = readInt(row.revision, 1, 1_000_000_000)
+  if (
+    typeof row.id !== "string" ||
+    row.id.length === 0 ||
+    row.id.length > 64 ||
+    typeof row.name !== "string" ||
+    row.name.length === 0 ||
+    row.name.length > 120 ||
+    revision === null
+  ) {
+    return null
+  }
+  return { id: row.id, name: row.name, revision }
+}
+
+function readPreview(value: unknown): InvitationPreview | null {
+  if (!value || typeof value !== "object") return null
+  const row = value as Record<string, unknown>
+  const revision = readInt(row.revision, 1, 1_000_000_000)
+  const seats = readInt(row.seats, 2, 4)
+  const occupied = readInt(row.occupied, 0, 4)
+  if (
+    typeof row.id !== "string" ||
+    row.id.length === 0 ||
+    row.id.length > 64 ||
+    typeof row.name !== "string" ||
+    row.name.length === 0 ||
+    row.name.length > 120 ||
+    !isPhase(row.phase) ||
+    revision === null ||
+    seats === null ||
+    occupied === null ||
+    typeof row.joined !== "boolean"
+  ) {
+    return null
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    phase: row.phase,
+    seats,
+    occupied,
+    revision,
+    joined: row.joined,
+  }
 }
