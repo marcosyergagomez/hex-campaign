@@ -146,6 +146,16 @@ export async function closeCampaignOrders(id: string, revision: number): Promise
   return postCampaignAction(id, "/orders/close", { revision })
 }
 
+export async function reportCampaignBattle(
+  id: string, battleId: string, revision: number, result: string,
+): Promise<CampaignDetail> {
+  return postCampaignAction(id, `/battles/${encodeURIComponent(battleId)}`, { revision, result })
+}
+
+export async function leaveCampaign(id: string, revision: number): Promise<CampaignDetail> {
+  return postCampaignAction(id, "/leave", { revision })
+}
+
 export async function judgeCampaignBattle(
   id: string, battleId: string, revision: number, result: string,
 ): Promise<CampaignDetail> {

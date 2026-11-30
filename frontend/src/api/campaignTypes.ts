@@ -132,6 +132,7 @@ export type CampaignBattle = {
   reverted: boolean
   due: boolean
   conflict: boolean
+  yours: string | null
 }
 
 export type CampaignDetail = {
@@ -146,7 +147,13 @@ export type CampaignDetail = {
   joined: boolean
   you: CampaignMember | null
   hexes: CampaignHex[]
-  fortresses: { q: number; r: number; player_id: string }[]
+  fortresses: {
+    q: number
+    r: number
+    player_id: string
+    holder_id?: string | null
+    hold?: number
+  }[]
   armies: CampaignArmy[]
   battles: CampaignBattle[]
   orders: Record<string, { q: number; r: number }[]>
