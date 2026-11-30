@@ -4,7 +4,9 @@ import { HexBoard } from "../../game/hex/HexBoard"
 import type { MarchPath } from "../../game/hex/useMarchFilm"
 import { useI18n } from "../../i18n/language"
 import { presentError } from "../../presentError"
+import { BattleReports } from "./BattleReports"
 import { CampaignDock } from "./CampaignDock"
+import { HoldCounter } from "./HoldCounter"
 import type { BoardSelection } from "./useBoardSelection"
 import { useBoardView } from "./useBoardView"
 import type { CampaignSession } from "./useCampaignSession"
@@ -32,6 +34,8 @@ export function CampaignBoard({
   return (
     <section className="campaign-map is-play" aria-label={t("territoryTitle")}>
       <div className="play-map-meta">
+        <HoldCounter campaign={campaign} />
+        <BattleReports session={session} />
         <ul className="territory-legend">
           {campaign.members.filter((member) => member.color).map((member) => {
             const faction = session.options?.factions.find((item) => item.id === member.faction)

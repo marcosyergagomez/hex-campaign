@@ -201,7 +201,17 @@ export function readDetailCampaign(value: unknown): CampaignDetail | null {
         typeof value.player_id !== "string" ||
         !members.some(member => member.player_id === value.player_id) ||
         !hexes.some(cell => cell.q === spot.q && cell.r === spot.r)) return null
-      fortresses.push({ ...spot, player_id: value.player_id })
+      const row = value as { player_id: string; holder_id?: unknown; hold?: unknown }
+      const holder = typeof row.holder_id === "string" &&
+        members.some((member) => member.player_id === row.holder_id)
+        ? row.holder_id
+        : null
+      fortresses.push({
+        ...spot,
+        player_id: row.player_id,
+        holder_id: holder,
+        hold: readInt(row.hold, 0, 999) ?? 0,
+      })
     }
     for (const value of record.armies) {
       const army = readCampaignArmy(value, members)
@@ -495,6 +505,12 @@ function readChronicle(value: unknown): ChronicleEntry[] {
   return entries
 }
 
+function readYours(value: unknown, players: string[]): string | null {
+  if (typeof value !== "string") return null
+  if (value === "draw" || players.includes(value)) return value
+  return null
+}
+
 function readBattles(value: unknown, members: CampaignMember[]): CampaignBattle[] {
   if (!Array.isArray(value)) return []
   const battles: CampaignBattle[] = []
@@ -527,6 +543,7 @@ function readBattles(value: unknown, members: CampaignMember[]): CampaignBattle[
       reverted: row.reverted === true,
       due: row.due === true,
       conflict: row.conflict === true,
+      yours: readYours(row.yours, players),
     })
   }
   return battles
