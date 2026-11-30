@@ -7,6 +7,7 @@ import { clientNotice, type MessageKey } from "../i18n/catalog"
 import { useI18n } from "../i18n/language"
 import { subscribeLive } from "../liveEvents"
 import { presentError } from "../presentError"
+import { CampaignLookup } from "./CampaignLookup"
 
 const CARD_PHOTOS = ["/campaign-hall.jpg", "/campaign-seal.jpg", "/campaign-fortress.jpg"] as const
 
@@ -130,6 +131,7 @@ export function CampaignListPage() {
   return (
     <section className="campaign-list">
       <Banner errors={errors} />
+      <CampaignLookup />
       {emptyAll ? (
         <header className="stage stage-hero">
           <img className="stage-photo" src="/campaign-hall.jpg" alt="" />
