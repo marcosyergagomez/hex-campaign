@@ -17,7 +17,6 @@ import { useI18n } from "../../i18n/language"
 import { presentError } from "../../presentError"
 import { PlayerIdentity } from "../PlayerIdentity"
 import { InviteLinkButton } from "./InviteLinkButton"
-import { LobbyAdmins } from "./LobbyAdmins"
 import { LobbyRulesForm } from "./LobbyRulesForm"
 import { MembersPanel } from "./MembersPanel"
 import { PendingInvitations } from "./PendingInvitations"
@@ -137,12 +136,6 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
         ) : (
           <RulesPanel campaign={campaign} />
         )}
-        <LobbyAdmins
-          campaign={campaign}
-          selected={admins}
-          disabled={session.busy}
-          onToggle={toggleAdmin}
-        />
         <MembersPanel
           campaign={campaign}
           busy={session.busy}
@@ -150,6 +143,8 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
           canInvite={canInvite}
           canStart={canStart}
           seatsFull={seatsFull}
+          admins={admins}
+          onToggleAdmin={campaign.you?.role === "owner" ? toggleAdmin : undefined}
           onInvite={
             canInvite
               ? async (alias) => {

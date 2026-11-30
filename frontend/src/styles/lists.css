@@ -410,6 +410,81 @@
   vertical-align: middle;
 }
 
+.member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.member-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  background: rgba(18, 14, 11, 0.45);
+}
+
+.member-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.member-copy strong {
+  font-weight: 600;
+}
+
+.member-meta {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.member-appoint-note {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.member-appoint-note span {
+  color: var(--gold);
+  font-family: Cinzel, Palatino, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.member-appoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.member-appoint input {
+  width: auto;
+  margin: 0;
+}
+
+.member-appoint.is-marked {
+  border-color: var(--gold);
+  background: rgba(198, 161, 90, 0.14);
+}
+
 .campaign-card {
   display: grid;
   grid-template-columns: 168px minmax(0, 1fr);
