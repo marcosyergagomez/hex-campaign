@@ -24,10 +24,17 @@ export function CampaignBoard({
   selection: BoardSelection
   prep: Preparation
   orders: Orders
-  film: { playing: boolean; paths: MarchPath[] | null; canReplay: boolean; replay: () => void }
+  film: {
+    playing: boolean
+    paths: MarchPath[] | null
+    canReplay: boolean
+    replay: () => void
+    picture: CampaignSession["campaign"]
+    moves: NonNullable<CampaignSession["campaign"]>["playback"]["moves"]
+  }
 }) {
   const { t } = useI18n()
-  const view = useBoardView(session, selection, orders, film.playing)
+  const view = useBoardView(session, selection, orders, film)
   const campaign = session.campaign
   if (!campaign || campaign.hexes.length === 0 || campaign.phase === "recruiting") return null
   const { stage, locator, shownTokens, deployPieces } = view
@@ -77,7 +84,8 @@ export function CampaignBoard({
           marks={view.marks}
           markColor={campaign.you?.color || undefined}
           tokenNotes={view.tokenNotes}
-          orderPaths={view.drawnPaths}
+          orderPaths={orders.ordering ? undefined : view.drawnPaths}
+          liveOrders={orders.ordering ? orders.strokes : undefined}
           march={film.playing ? film.paths : null}
           movableIds={view.movableIds}
           selectedTokenId={selection.selectedToken}

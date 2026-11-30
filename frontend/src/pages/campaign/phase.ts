@@ -1,10 +1,9 @@
 import type { CampaignDetail, Victory, Visibility } from "../../api"
 import { deployReach } from "../../game/hex/disk"
-import { gazeReach, hexDistance, spotKey, type Spot } from "../../game/hex/orders"
+import { hexDistance, type Spot } from "../../game/hex/orders"
 import { isImpassable } from "../../game/hex/terrainContract"
 import type { MessageKey } from "../../i18n/catalog"
 import type { LiveSeat } from "../../liveEvents"
-import { isKnownHex } from "../RoadPreparation"
 
 export const PHASE_KEYS: Record<CampaignDetail["phase"], MessageKey> = {
   recruiting: "phaseRecruiting",
@@ -116,22 +115,10 @@ export function placementMarks(campaign: CampaignDetail): Spot[] {
   return fort ? standSpots(fort, campaign.hexes, deployReach(campaign.rules.map_size)) : []
 }
 
-export function watchedDim(campaign: CampaignDetail, watch: Map<string, Spot> | null): Spot[] {
+/** Fog stays where the server left it. A drafted order does not open sight. */
+export function watchedDim(campaign: CampaignDetail): Spot[] {
   if (campaign.rules.visibility === "full" || campaign.rules.visibility === "total") return []
-  const you = campaign.you?.player_id
-  if (!you || watch === null) {
-    return campaign.hexes.flatMap((cell) => cell.known && !cell.sight ? [{ q: cell.q, r: cell.r }] : [])
-  }
-  const known = campaign.hexes.filter(isKnownHex)
-  const groundAt = new Map(known.map((cell) => [spotKey(cell), cell.ground]))
-  const eyes = campaign.armies.flatMap((army) => {
-    if (army.player_id !== you || army.destroyed || army.q === null || army.r === null) return []
-    const at = watch.get(army.id) ?? { q: army.q, r: army.r }
-    return [{ at, reach: gazeReach(groundAt.get(spotKey(at)), army.kind === "explorer") }]
-  })
-  return known.flatMap((cell) => {
-    if (cell.owner_id === you) return []
-    if (eyes.some((eye) => hexDistance(cell, eye.at) <= eye.reach)) return []
-    return [{ q: cell.q, r: cell.r }]
-  })
+  return campaign.hexes.flatMap((cell) => (
+    cell.known && !cell.sight ? [{ q: cell.q, r: cell.r }] : []
+  ))
 }

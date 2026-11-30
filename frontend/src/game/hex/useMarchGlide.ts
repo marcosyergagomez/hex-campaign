@@ -11,22 +11,17 @@ export function useMarchGlide(
   size: number,
 ) {
   const marchRef = useRef(march)
-  const keyRef = useRef(marchKey)
-  const sizeRef = useRef(size)
   marchRef.current = march
-  keyRef.current = marchKey
-  sizeRef.current = size
   const clock = useRef<{ key: string; started: number } | null>(null)
+  // Restart only when the march itself changes. A live reload must not cut the glide.
   useLayoutEffect(() => {
     const host = layer.current
     const moves = marchRef.current
-    const key = keyRef.current
-    const hex = sizeRef.current
-    if (!host || !moves || moves.length === 0 || !key) {
+    if (!host || !moves || moves.length === 0 || !marchKey) {
       clock.current = null
       return
     }
-    if (clock.current?.key !== key) clock.current = { key, started: performance.now() }
+    if (clock.current?.key !== marchKey) clock.current = { key: marchKey, started: performance.now() }
     const started = clock.current.started
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const tracks = moves.flatMap((move) => {
@@ -35,51 +30,48 @@ export function useMarchGlide(
       const costs = move.costs.length === move.spots.length - 1
         ? move.costs
         : move.spots.slice(0, -1).map(() => 1)
+      const weights = costs.map((cost) => Math.max(1, cost))
+      const total = weights.reduce((sum, cost) => sum + cost, 0)
       return [{
         node,
-        points: move.spots.map((spot) => hexCenter(spot.q, spot.r, hex)),
-        costs,
+        points: move.spots.map((spot) => hexCenter(spot.q, spot.r, size)),
+        weights,
+        span: Math.max(HOP_MS, total * HOP_MS),
       }]
     })
-    const place = (node: SVGGElement, x: number, y: number) => {
-      node.setAttribute("transform", `translate(${x} ${y})`)
-    }
+    if (tracks.length === 0) return
     const draw = (now: number) => {
       let running = false
       const elapsed = now - started
       for (const track of tracks) {
-        const points = track.costs.reduce((sum, cost) => sum + Math.max(1, cost), 0)
-        const span = Math.max(HOP_MS, points * HOP_MS)
-        const progress = reduced ? 1 : Math.min(1, elapsed / span)
-        const point = pointOnPath(track.points, track.costs, progress)
-        place(track.node, point.x, point.y)
+        const progress = reduced ? 1 : Math.min(1, elapsed / track.span)
+        const point = pointOnPath(track.points, track.weights, progress)
+        track.node.setAttribute("transform", `translate(${point.x} ${point.y})`)
         if (progress < 1) running = true
       }
       return running
     }
-    if (!draw(performance.now())) return
     let frame = 0
     const loop = (now: number) => {
       if (draw(now)) frame = requestAnimationFrame(loop)
     }
-    frame = requestAnimationFrame(loop)
+    if (draw(performance.now())) frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  })
+  }, [layer, marchKey, size])
 }
 
 function pointOnPath(
   points: { x: number; y: number }[],
-  costs: number[],
+  weights: number[],
   progress: number,
 ): { x: number; y: number } {
   const last = points[points.length - 1]
   if (points.length === 1 || progress <= 0) return points[0]
   if (progress >= 1) return last
-  const weights = costs.length === points.length - 1 ? costs : points.slice(0, -1).map(() => 1)
-  const total = weights.reduce((sum, cost) => sum + Math.max(1, cost), 0)
+  const total = weights.reduce((sum, cost) => sum + cost, 0)
   let remain = progress * total
   for (let index = 0; index < weights.length; index += 1) {
-    const weight = Math.max(1, weights[index])
+    const weight = weights[index]
     if (remain <= weight || index === weights.length - 1) {
       const rest = Math.min(1, remain / weight)
       const from = points[index]

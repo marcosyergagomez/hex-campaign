@@ -151,6 +151,75 @@ export function stepsEntered(
   return walked.stuck ? path.length - 1 : path.length
 }
 
+type MarchNode = {
+  at: Spot
+  budget: number
+  paid: number
+  parent: number
+  via: Spot | null
+}
+
+type AimNode = MarchNode & { depth: number; lean: number }
+
+type MarchWorld = {
+  kind: "army" | "explorer"
+  plots: Map<string, OrderPlot>
+  board: Set<string>
+  forts: Set<string>
+  blocked: Set<string>
+  target: Spot
+}
+
+type Departure = {
+  next: Spot
+  budget: number
+  paid: number
+  /** Unpaid exit, or an enemy army the order may finish on but not cross. */
+  terminal: boolean
+}
+
+function departures(node: MarchNode, input: MarchWorld): Departure[] {
+  const stood = input.plots.get(spotKey(node.at))
+  const cost = exitCost(stood)
+  const leaves: Departure[] = []
+  for (const step of STEPS) {
+    const next = { q: node.at.q + step.q, r: node.at.r + step.r }
+    if (!legal(next, input.target, input.kind, input.plots, input.board, input.forts, input.blocked)) {
+      continue
+    }
+    let left = node.budget
+    let progress = node.paid
+    if (left <= 0 && progress < cost) continue
+    while (progress < cost && left > 0) {
+      left -= 1
+      progress += 1
+    }
+    if (progress < cost) {
+      if (node.budget > 0 || node.paid > 0) {
+        leaves.push({ next, budget: left, paid: progress, terminal: true })
+      }
+      continue
+    }
+    leaves.push({
+      next,
+      budget: left + roadRefund(stood),
+      paid: 0,
+      terminal: input.blocked.has(spotKey(next)),
+    })
+  }
+  return leaves
+}
+
+function materialize(nodes: MarchNode[], index: number): Spot[] {
+  const path: Spot[] = []
+  for (let cursor = index; cursor >= 0; cursor = nodes[cursor].parent) {
+    const via = nodes[cursor].via
+    if (via) path.push(via)
+  }
+  path.reverse()
+  return path
+}
+
 function search(
   start: Spot,
   budget: number,
@@ -165,42 +234,121 @@ function search(
   },
 ): Spot[] | null {
   if (start.q === target.q && start.r === target.r) return []
-  type Node = { at: Spot; budget: number; paid: number; path: Spot[] }
-  const queue: Node[] = [{ at: start, budget, paid, path: [] }]
+  const nodes: MarchNode[] = [{ at: start, budget, paid, parent: -1, via: null }]
+  const queue = [0]
   const seen = new Set<string>([`${spotKey(start)}:${budget}:${paid}`])
+  const world = { ...input, target }
   while (queue.length > 0) {
-    const node = queue.shift()
-    if (!node) break
-    for (const step of STEPS) {
-      const next = { q: node.at.q + step.q, r: node.at.r + step.r }
-      if (!legal(next, target, input.kind, input.plots, input.board, input.forts, input.blocked)) {
-        continue
+    const index = queue.shift()
+    if (index === undefined) break
+    const node = nodes[index]
+    for (const leave of departures(node, world)) {
+      const child: MarchNode = {
+        at: leave.next,
+        budget: leave.budget,
+        paid: leave.terminal ? leave.paid : 0,
+        parent: index,
+        via: leave.next,
       }
-      const stood = input.plots.get(spotKey(node.at))
-      const cost = exitCost(stood)
-      let left = node.budget
-      let progress = node.paid
-      if (left <= 0 && progress < cost) continue
-      while (progress < cost && left > 0) {
-        left -= 1
-        progress += 1
+      if (leave.next.q === target.q && leave.next.r === target.r) {
+        nodes.push(child)
+        return materialize(nodes, nodes.length - 1)
       }
-      const path = [...node.path, next]
-      if (progress < cost) {
-        // Partial abono toward leaving: only valid as the final click this turn.
-        if (next.q === target.q && next.r === target.r && (node.budget > 0 || node.paid > 0)) {
-          return path
-        }
-        continue
-      }
-      if (next.q === target.q && next.r === target.r) return path
-      if (input.blocked.has(spotKey(next))) continue
-      const after = left + roadRefund(stood)
-      const mark = `${spotKey(next)}:${after}:0`
+      if (leave.terminal) continue
+      const mark = `${spotKey(leave.next)}:${leave.budget}:0`
       if (seen.has(mark)) continue
       seen.add(mark)
-      queue.push({ at: next, budget: after, paid: 0, path })
+      nodes.push(child)
+      queue.push(nodes.length - 1)
     }
   }
   return null
+}
+
+/** Order aimed at `target`, cut at the closest hex this turn's points can still order. */
+export function approach(input: {
+  origin: Spot
+  target: Spot
+  budget: number
+  paid: number
+  kind: "army" | "explorer"
+  plots: Map<string, OrderPlot>
+  board: Set<string>
+  forts: Set<string>
+  blocked: Set<string>
+  /** Friendly armies already finishing here. This order may cross them, not end on them. */
+  reserved?: Set<string>
+}): Spot[] {
+  if (input.origin.q === input.target.q && input.origin.r === input.target.r) return []
+  const world: MarchWorld = {
+    kind: input.kind,
+    plots: input.plots,
+    board: input.board,
+    forts: input.forts,
+    blocked: input.blocked,
+    target: input.target,
+  }
+  const originDist = hexDistance(input.origin, input.target)
+  const nodes: AimNode[] = [{
+    at: input.origin,
+    budget: input.budget,
+    paid: input.paid,
+    parent: -1,
+    via: null,
+    depth: 0,
+    lean: originDist,
+  }]
+  let frontier = [0]
+  const seen = new Set<string>([`${spotKey(input.origin)}:${input.budget}:${input.paid}`])
+  let bestIndex = -1
+  let bestDist = originDist
+  let bestLen = 0
+  let bestLean = originDist
+  while (frontier.length > 0) {
+    const next: number[] = []
+    for (const index of frontier) {
+      const node = nodes[index]
+      const leaves = departures(node, world)
+      leaves.sort((left, right) => hexDistance(left.next, input.target) - hexDistance(right.next, input.target))
+      for (const leave of leaves) {
+        const key = spotKey(leave.next)
+        const depth = node.depth + 1
+        const dist = hexDistance(leave.next, input.target)
+        const lean = node.lean + dist
+        let child = -1
+        const keep = () => {
+          if (child >= 0) return child
+          nodes.push({
+            at: leave.next,
+            budget: leave.budget,
+            paid: leave.terminal ? leave.paid : 0,
+            parent: index,
+            via: leave.next,
+            depth,
+            lean,
+          })
+          child = nodes.length - 1
+          return child
+        }
+        if (!input.reserved?.has(key)) {
+          const closer = dist < bestDist
+            || (dist === bestDist && depth < bestLen)
+            || (dist === bestDist && depth === bestLen && lean < bestLean)
+          if (closer) {
+            bestIndex = keep()
+            bestDist = dist
+            bestLen = depth
+            bestLean = lean
+          }
+        }
+        if (leave.terminal) continue
+        const mark = `${key}:${leave.budget}:0`
+        if (seen.has(mark)) continue
+        seen.add(mark)
+        next.push(keep())
+      }
+    }
+    frontier = next
+  }
+  return bestIndex < 0 ? [] : materialize(nodes, bestIndex)
 }

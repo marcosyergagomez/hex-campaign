@@ -1,6 +1,6 @@
 /** A round badge: the player's colour is the ring, the race is the emblem. */
 
-import { useId } from "react"
+import { memo, useId } from "react"
 
 export type UnitKind = "army" | "explorer"
 
@@ -50,7 +50,7 @@ export function TokenDefinitions({ id }: { id: string }) {
   )
 }
 
-export function UnitToken({
+export const UnitToken = memo(function UnitToken({
   boardId,
   faction,
   kind,
@@ -83,6 +83,7 @@ export function UnitToken({
       style={{ color }}
     >
       <title>{label}</title>
+      <ellipse className="hex-token-shadow" cx="0" cy="3.2" rx="9" ry="3.1" />
       <circle className="hex-token-rim" cx="0" cy="0" r="15.2" />
       <circle className="hex-token-ring" cx="0" cy="0" r="12.5" />
       <circle className="hex-token-face" cx="0" cy="0" r="10.9" fill={`url(#${boardId}-parchment)`} />
@@ -118,4 +119,4 @@ export function UnitToken({
       ) : null}
     </g>
   )
-}
+})

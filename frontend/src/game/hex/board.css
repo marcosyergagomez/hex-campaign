@@ -6,6 +6,15 @@
   padding: 18px 12px 8px;
 }
 
+.hex-token-shadow {
+  fill: rgba(36, 22, 14, 0.28);
+  stroke: none;
+}
+
+.hex-tokens:not(.is-marching) .hex-token-shadow {
+  display: none;
+}
+
 .hex-token-rim {
   fill: #1a140c;
 }
@@ -73,6 +82,11 @@
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
 }
 
+/* A filtered group is repainted on every glide frame and the tokens hop. */
+.hex-tokens.is-marching {
+  filter: none;
+}
+
 .hex-tokens.is-quiet,
 .hex-tokens.is-quiet .hex-token-hit {
   pointer-events: none;
@@ -84,8 +98,13 @@
 
 .hex-token-hit {
   fill: transparent;
-  cursor: grab;
+  cursor: pointer;
   pointer-events: auto;
+}
+
+.hex-board.is-dragging,
+.hex-board.is-dragging .hex-token-hit {
+  cursor: grabbing;
 }
 
 .hex-token-hit.is-selected {

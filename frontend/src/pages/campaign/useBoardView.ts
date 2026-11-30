@@ -1,5 +1,7 @@
 import { useMemo } from "react"
 
+import type { CampaignDetail } from "../../api"
+
 import { armyNeedsSheet, ownIndexes, toBoardTokens } from "../../game/hex/boardTokens"
 import { exitCostOf, moveBudget, spotKey, stepsEntered, type Spot } from "../../game/hex/orders"
 import { useI18n } from "../../i18n/language"
@@ -13,21 +15,28 @@ export function useBoardView(
   session: CampaignSession,
   selection: BoardSelection,
   orders: Orders,
-  filmPlaying: boolean,
+  film: {
+    playing: boolean
+    picture: CampaignDetail | null
+    moves: CampaignDetail["playback"]["moves"]
+  },
 ) {
   const { t } = useI18n()
   const campaign = session.campaign
+  const visual = film.playing && film.picture ? film.picture : campaign
+  const filmPlaying = film.playing
+  const playbackMoves = film.playing ? film.moves : (campaign?.playback.moves ?? [])
   const stage = campaign ? prepOf(campaign) : null
-  const { orderPaths, ordering } = orders
+  const { ordering } = orders
   const { selectedToken } = selection
 
   const known = useMemo(
-    () => (campaign ? campaign.hexes.filter(isKnownHex) : []),
-    [campaign],
+    () => (visual ? visual.hexes.filter(isKnownHex) : []),
+    [visual],
   )
   const unknown = useMemo(
-    () => (campaign ? campaign.hexes.filter((cell) => !cell.known) : []),
-    [campaign],
+    () => (visual ? visual.hexes.filter((cell) => !cell.known) : []),
+    [visual],
   )
   const players = useMemo(
     () => (campaign ? campaign.members.map((member) => ({
@@ -36,11 +45,11 @@ export function useBoardView(
     [campaign],
   )
   const tokens = useMemo(
-    () => (campaign ? toBoardTokens(campaign, t) : []),
-    [campaign, t],
+    () => (visual ? toBoardTokens(visual, t) : []),
+    [visual, t],
   )
   const drawnPaths = useMemo(() => {
-    if (!campaign?.you) return []
+    if (!campaign?.you || filmPlaying || ordering) return []
     const own = campaign.armies.filter((army) => army.player_id === campaign.you?.player_id && army.q !== null && army.r !== null)
     const plots = new Map(campaign.hexes.map((cell) => [spotKey(cell), cell.known
       ? { known: true as const, ground: cell.ground, road: cell.road, bridge: cell.bridge }
@@ -54,10 +63,9 @@ export function useBoardView(
         entered: stepsEntered(origin, path, moveBudget(campaign.rules.movement, army.kind), army.paid, plots),
       }]
     }
-    if (ordering) return own.flatMap((army) => line(army, orderPaths[army.id] ?? []))
     if (campaign.you.orders_locked) return own.flatMap((army) => line(army, campaign.orders[army.id] ?? []))
     return []
-  }, [campaign, ordering, orderPaths, selectedToken])
+  }, [campaign, filmPlaying, ordering, selectedToken])
   const tokenNotes = useMemo(() => {
     if (!campaign?.you || campaign.phase !== "orders") return {}
     const notes: Record<string, string> = {}
@@ -107,26 +115,14 @@ export function useBoardView(
       }]
     })
   }, [campaign, stage, t])
-  const watch = useMemo(() => {
-    if (!campaign?.you) return null
-    const you = campaign.you.player_id
-    if (filmPlaying || !ordering) return null
-    const spots = new Map<string, Spot>()
-    for (const army of campaign.armies) {
-      if (army.player_id !== you || army.destroyed || army.q === null || army.r === null) continue
-      const path = orderPaths[army.id]
-      spots.set(army.id, path && path.length > 0 ? path[path.length - 1] : { q: army.q, r: army.r })
-    }
-    return spots
-  }, [campaign, filmPlaying, ordering, orderPaths])
   const dimmed = useMemo(
-    () => (campaign ? watchedDim(campaign, watch) : []),
-    [campaign, watch],
+    () => (visual ? watchedDim(visual) : []),
+    [visual],
   )
   const shownTokens = useMemo(() => {
-    if (!filmPlaying || !campaign) return tokens
+    if (!filmPlaying || !visual) return tokens
     const ids = new Set(tokens.map((token) => token.id))
-    const glimpsed = campaign.playback.moves.flatMap((move) => {
+    const glimpsed = playbackMoves.flatMap((move) => {
       if (ids.has(move.army_id)) return []
       return [{
         id: move.army_id,
@@ -139,7 +135,7 @@ export function useBoardView(
       }]
     })
     return [...tokens, ...glimpsed]
-  }, [campaign, filmPlaying, t, tokens])
+  }, [filmPlaying, playbackMoves, t, tokens, visual])
   const locator = useMemo(() => {
     if (!campaign || stage === "fort" || stage === "roads") return []
     const you = campaign.you?.player_id

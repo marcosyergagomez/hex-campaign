@@ -16,7 +16,7 @@ import {
   type Spot,
 } from "./boardTypes"
 import { HexTerrainLayer, useTerrainScene, type BoardPick } from "./HexTerrainLayer"
-import { ClashLayer, OrderLayer } from "./OrderLayer"
+import { ClashLayer, LiveOrderLayer, OrderLayer } from "./OrderLayer"
 import { ArtDefinitions } from "./TerrainArt"
 import { TokenDefinitions } from "./tokens"
 import { TokenLayer } from "./TokenLayer"
@@ -59,6 +59,7 @@ export function HexBoard({
   onCellClick,
   onPaint,
   orderPaths = NO_PATHS,
+  liveOrders,
   tokenSpots,
   march = null,
   movableIds,
@@ -94,10 +95,17 @@ export function HexBoard({
   })
   const caption = useBoardCaption(players, tokenNotes)
   const byKey = useRef(new Map<string, OwnedCell | Spot>())
-  byKey.current = new Map([...cells, ...ghosts].map((cell) => [`${cell.q},${cell.r}`, cell]))
+  if (onPaint) byKey.current = new Map([...cells, ...ghosts].map((cell) => [`${cell.q},${cell.r}`, cell]))
   const { beginPaint } = useHexPaint(onPaint, pointer.svgRef, byKey, sizeRef)
   const pickRef = useRef<BoardPick>({ onCellClick, onPaint, beginPaint })
-  pickRef.current = { onCellClick, onPaint, beginPaint }
+  pickRef.current = {
+    onCellClick: (cell) => {
+      if (performance.now() - pointer.draggedAt.current < 250) return
+      onCellClick?.(cell)
+    },
+    onPaint,
+    beginPaint,
+  }
   if (scene.extent.length === 0 || !scene.bounds) return null
   const { minX, minY, width, height } = scene.bounds
   const wide = scene.extent.length > 8
@@ -128,7 +136,7 @@ export function HexBoard({
       >
         <svg
           ref={pointer.svgRef}
-          className="hex-board"
+          className={pointer.dragging ? "hex-board is-dragging" : "hex-board"}
           style={{
             width: `${camera.zoom * 100}%`,
             touchAction: onPaint || pointer.dragging ? "none" : undefined,
@@ -169,9 +177,17 @@ export function HexBoard({
             showTokenNote={caption.showTokenNote}
             tokenPress={pointer.tokenPress}
             tokenTap={pointer.tokenTap}
+            draggedAt={pointer.draggedAt}
+            onOrderToken={onOrderToken}
+            onAimSpot={onOrderToken && onCellClick ? (spot) => {
+              const cell = cells.find((item) => item.q === spot.q && item.r === spot.r)
+              if (cell) onCellClick(cell)
+            } : undefined}
             onTokenOpen={onTokenOpen}
             onTokenInspect={onTokenInspect}
-            routeLayer={<OrderLayer traces={traces} orderPaths={orderPaths} size={size} />}
+            routeLayer={liveOrders
+              ? <LiveOrderLayer store={liveOrders} selectedId={selectedTokenId} traces={traces} size={size} />
+              : <OrderLayer traces={traces} orderPaths={orderPaths} size={size} />}
             clashLayer={<ClashLayer clashes={clashes} size={size} />}
           />
         </svg>

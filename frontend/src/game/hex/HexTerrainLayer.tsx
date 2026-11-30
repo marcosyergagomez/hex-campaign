@@ -82,8 +82,14 @@ export function useTerrainScene({
   // Art can lag behind the stroke so pointer sampling stays responsive.
   const artCells = useDeferredValue(cells)
   // Ground art stays put when only a road flag changes. Road strokes use the other key.
-  const groundKey = artCells.map((cell) => `${cell.q},${cell.r},${cell.ground},${cell.owner_id ?? ""}`).join(";")
-  const roadKey = artCells.map((cell) => `${cell.q},${cell.r},${cell.road ? 1 : 0},${cell.bridge ? 1 : 0}`).join(";")
+  const groundKey = useMemo(
+    () => artCells.map((cell) => `${cell.q},${cell.r},${cell.ground},${cell.owner_id ?? ""}`).join(";"),
+    [artCells],
+  )
+  const roadKey = useMemo(
+    () => artCells.map((cell) => `${cell.q},${cell.r},${cell.road ? 1 : 0},${cell.bridge ? 1 : 0}`).join(";"),
+    [artCells],
+  )
   const groundPlaced = useMemo(
     () => artCells.map((cell) => ({ ...cell, ...hexCenter(cell.q, cell.r, size) })),
     [groundKey, size],
@@ -127,7 +133,8 @@ export function useTerrainScene({
     </g>
   )), [scenery, boardId, size])
   const bounds = useMemo(() => measure(extent, size + 6), [extent, size])
-  return {
+  const cellCount = cells.length
+  return useMemo(() => ({
     boardId,
     size,
     points,
@@ -145,8 +152,27 @@ export function useTerrainScene({
     regions,
     territories,
     sceneryArt,
-    cellCount: cells.length,
-  }
+    cellCount,
+  }), [
+    boardId,
+    size,
+    points,
+    placed,
+    groundPlaced,
+    hidden,
+    ghosted,
+    extent,
+    bounds,
+    forts,
+    players,
+    rivers,
+    roads,
+    lakes,
+    regions,
+    territories,
+    sceneryArt,
+    cellCount,
+  ])
 }
 
 export function HexTerrainLayer({

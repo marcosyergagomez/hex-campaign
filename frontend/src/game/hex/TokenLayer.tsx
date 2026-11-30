@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode, type RefObject } from "react"
+import { memo, useMemo, useRef, type ReactNode, type RefObject } from "react"
 
 import type { BoardToken, Placed, Spot } from "./boardTypes"
 import { hexCenter } from "./geometry"
@@ -25,6 +25,9 @@ export function TokenLayer({
   showTokenNote,
   tokenPress,
   tokenTap,
+  draggedAt,
+  onOrderToken,
+  onAimSpot,
   onTokenOpen,
   onTokenInspect,
   routeLayer,
@@ -46,6 +49,9 @@ export function TokenLayer({
   showTokenNote: RefObject<(token: BoardToken | null) => void>
   tokenPress: RefObject<TokenPress | null>
   tokenTap: RefObject<TokenTap | null>
+  draggedAt: RefObject<number>
+  onOrderToken?: (id: string, spot: Spot, phase: "down" | "move") => void
+  onAimSpot?: (spot: Spot) => void
   onTokenOpen?: (id: string) => void
   onTokenInspect?: (id: string) => void
   routeLayer: ReactNode
@@ -66,7 +72,7 @@ export function TokenLayer({
     else tokenStacks.set(key, [token])
   }
   const marchKey = march?.map((path) =>
-    `${path.id}:${path.spots.map((spot) => `${spot.q},${spot.r}`).join(">")}`,
+    `${path.run}:${path.id}:${path.spots.map((spot) => `${spot.q},${spot.r}`).join(">")}`,
   ).join("|") ?? ""
   const marchLayer = useRef<SVGGElement>(null)
   useMarchGlide(marchLayer, march, marchKey, size)
@@ -74,13 +80,7 @@ export function TokenLayer({
 
   return (
     <>
-      <g className="hex-dim" pointerEvents="none">
-        {shaded.map((cell) => (
-          <polygon key={`dim-${cell.q},${cell.r}`} points={points} transform={`translate(${cell.x} ${cell.y})`}>
-            <title>{t("sightDim")}</title>
-          </polygon>
-        ))}
-      </g>
+      <Fog shaded={shaded} points={points} label={t("sightDim")} />
       <g className="hex-marks" pointerEvents="none">
         {placed.filter((cell) => marked.has(`${cell.q},${cell.r}`)).map((cell) => {
           const arm = size * 0.18
@@ -96,7 +96,11 @@ export function TokenLayer({
       {tokens.length > 0 ? (
         <g
           ref={marchLayer}
-          className={tokensQuiet ? "hex-tokens is-quiet" : "hex-tokens"}
+          className={[
+            "hex-tokens",
+            tokensQuiet ? "is-quiet" : "",
+            march && march.length > 0 ? "is-marching" : "",
+          ].filter(Boolean).join(" ")}
           pointerEvents="none"
         >
           {tokens.map((token) => {
@@ -132,13 +136,21 @@ export function TokenLayer({
                   onPointerEnter={() => showTokenNote.current(token)}
                   onPointerLeave={() => showTokenNote.current(null)}
                   onPointerDown={(event) => {
+                    if (event.button !== 0) return
                     event.stopPropagation()
-                    tokenPress.current = { id: token.id, x: event.clientX, y: event.clientY, armed: false }
+                    tokenPress.current = {
+                      id: token.id,
+                      x: event.clientX,
+                      y: event.clientY,
+                      q: at.q,
+                      r: at.r,
+                      armed: false,
+                    }
                   }}
-                  onPointerUp={(event) => {
+                  onPointerUp={() => {
                     const start = tokenPress.current
                     if (!start || start.id !== token.id || start.armed) return
-                    event.stopPropagation()
+                    tokenPress.current = null
                     const now = performance.now()
                     if (tokenTap.current?.id === token.id && now - tokenTap.current.at < 450) {
                       tokenTap.current = null
@@ -149,6 +161,12 @@ export function TokenLayer({
                   }}
                   onClick={(event) => {
                     event.stopPropagation()
+                    if (performance.now() - draggedAt.current < 250) return
+                    if (movable && onOrderToken) {
+                      onOrderToken(token.id, { q: at.q, r: at.r }, "down")
+                      return
+                    }
+                    onAimSpot?.({ q: at.q, r: at.r })
                     if (!movable) onTokenOpen?.(token.id)
                   }}
                   onDoubleClick={(event) => {
@@ -167,3 +185,23 @@ export function TokenLayer({
     </>
   )
 }
+
+const Fog = memo(function Fog({
+  shaded,
+  points,
+  label,
+}: {
+  shaded: { q: number; r: number; x: number; y: number }[]
+  points: string
+  label: string
+}) {
+  return (
+    <g className="hex-dim" pointerEvents="none">
+      {shaded.map((cell) => (
+        <polygon key={`${cell.q},${cell.r}`} points={points} transform={`translate(${cell.x} ${cell.y})`}>
+          <title>{label}</title>
+        </polygon>
+      ))}
+    </g>
+  )
+})

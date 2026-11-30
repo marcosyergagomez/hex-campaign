@@ -2,19 +2,73 @@ import { useEffect, useRef, useState } from "react"
 
 import { ApiError, getCampaign, lockCampaignOrders } from "../../api"
 import {
+  approach,
   moveBudget,
-  routeTo,
   spotKey,
+  stepsEntered,
   type Spot,
 } from "../../game/hex/orders"
 import { presentError } from "../../presentError"
 import type { BoardSelection } from "./useBoardSelection"
 import type { CampaignSession } from "./useCampaignSession"
 
+export type OrderStroke = { id: string; spots: Spot[]; entered: number }
+
+export type OrderStrokeStore = {
+  subscribe: (listener: () => void) => () => void
+  getSnapshot: () => OrderStroke[]
+  read: () => Record<string, Spot[]>
+  clear: () => void
+}
+
+function createOrderStrokeStore(): OrderStrokeStore & {
+  write: (id: string, origin: Spot, steps: Spot[], entered: number) => void
+} {
+  let byId: Record<string, { steps: Spot[]; entered: number }> = {}
+  let snapshot: OrderStroke[] = []
+  const listeners = new Set<() => void>()
+  const emit = () => {
+    snapshot = Object.entries(byId).map(([id, stroke]) => ({
+      id,
+      spots: stroke.steps,
+      entered: stroke.entered,
+    }))
+    for (const listener of listeners) listener()
+  }
+  return {
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    getSnapshot: () => snapshot,
+    read: () => Object.fromEntries(Object.entries(byId).map(([id, stroke]) => [id, stroke.steps.slice(1)])),
+    clear: () => {
+      if (snapshot.length === 0) return
+      byId = {}
+      emit()
+    },
+    write: (id, origin, steps, entered) => {
+      const drawn = [origin, ...steps]
+      const previous = byId[id]
+      if (steps.length === 0) {
+        if (!previous) return
+        const next = { ...byId }
+        delete next[id]
+        byId = next
+        emit()
+        return
+      }
+      if (previous && previous.entered === entered && sameSpots(previous.steps, drawn)) return
+      byId = { ...byId, [id]: { steps: drawn, entered } }
+      emit()
+    },
+  }
+}
+
 export function useOrders(session: CampaignSession, selection: BoardSelection, filmPlaying: boolean) {
-  const [orderPaths, setOrderPaths] = useState<Record<string, Spot[]>>({})
-  const orderPathsRef = useRef(orderPaths)
-  orderPathsRef.current = orderPaths
+  const strokes = useRef<ReturnType<typeof createOrderStrokeStore> | null>(null)
+  if (strokes.current === null) strokes.current = createOrderStrokeStore()
+  const strokeStore = strokes.current
   const lastAim = useRef("")
   const worldRef = useRef<{
     campaign: NonNullable<CampaignSession["campaign"]>
@@ -34,9 +88,9 @@ export function useOrders(session: CampaignSession, selection: BoardSelection, f
 
   useEffect(() => {
     lastAim.current = ""
-    setOrderPaths({})
+    strokeStore.clear()
     selection.setSelectedToken(null)
-  }, [campaign?.id, campaign?.turn, selection.setSelectedToken])
+  }, [campaign?.id, campaign?.turn, selection.setSelectedToken, strokeStore])
 
   function plan(armyId: string, target: Spot) {
     const current = session.campaign
@@ -69,9 +123,17 @@ export function useOrders(session: CampaignSession, selection: BoardSelection, f
         return [spotKey({ q: item.q, r: item.r })]
       }),
     )
-    const next = routeTo({
+    const taken = new Set(
+      current.armies.flatMap((item) => {
+        if (item.id === armyId || item.kind !== "army" || item.player_id !== army.player_id) return []
+        const path = strokeStore.read()[item.id]
+        if (item.q === null || item.r === null) return []
+        const end = path && path.length > 0 ? path[path.length - 1] : { q: item.q, r: item.r }
+        return [spotKey(end)]
+      }),
+    )
+    const next = approach({
       origin: { q: army.q, r: army.r },
-      path: orderPathsRef.current[armyId] ?? [],
       target,
       budget: moveBudget(current.rules.movement, army.kind),
       paid: army.paid,
@@ -80,23 +142,17 @@ export function useOrders(session: CampaignSession, selection: BoardSelection, f
       board,
       forts,
       blocked,
+      reserved: army.kind === "army" ? taken : undefined,
     })
-    if (!next) return
-    const taken = new Set(
-      current.armies.flatMap((item) => {
-        if (item.id === armyId || item.kind !== "army" || item.player_id !== army.player_id) return []
-        const path = orderPathsRef.current[item.id]
-        if (item.q === null || item.r === null) return []
-        const end = path && path.length > 0 ? path[path.length - 1] : { q: item.q, r: item.r }
-        return [spotKey(end)]
-      }),
-    )
     if (next.length > 0 && army.kind === "army" && taken.has(spotKey(next[next.length - 1]))) return
-    setOrderPaths((paths) => {
-      const previous = paths[armyId] ?? []
-      if (sameSpots(previous, next)) return paths
-      return { ...paths, [armyId]: next }
-    })
+    const entered = stepsEntered(
+      { q: army.q, r: army.r },
+      next,
+      moveBudget(current.rules.movement, army.kind),
+      army.paid,
+      plots,
+    )
+    strokeStore.write(armyId, { q: army.q, r: army.r }, next, entered)
   }
 
   async function lockTurn() {
@@ -105,7 +161,7 @@ export function useOrders(session: CampaignSession, selection: BoardSelection, f
     const orders: Record<string, Spot[]> = {}
     for (const army of current.armies) {
       if (army.player_id !== current.you.player_id || army.destroyed || army.q === null) continue
-      orders[army.id] = orderPaths[army.id] ?? []
+      orders[army.id] = strokeStore.read()[army.id] ?? []
     }
     const campaignId = current.id
     let revision = current.revision
@@ -135,7 +191,7 @@ export function useOrders(session: CampaignSession, selection: BoardSelection, f
     }
   }
 
-  return { orderPaths, ordering, locking, plan, lockTurn }
+  return { strokes: strokeStore, ordering, locking, plan, lockTurn }
 }
 
 function sameSpots(left: Spot[], right: Spot[]): boolean {

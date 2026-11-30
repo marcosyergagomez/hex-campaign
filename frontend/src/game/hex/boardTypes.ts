@@ -34,6 +34,11 @@ export type BoardBounds = {
 
 export type OrderPath = { spots: Spot[]; selected?: boolean; entered?: number }
 
+export type LiveOrders = {
+  subscribe: (listener: () => void) => () => void
+  getSnapshot: () => { id: string; spots: Spot[]; entered: number }[]
+}
+
 export type BoardTrace = { spots: Spot[]; color: string }
 
 export type BoardClash = { from: Spot; to: Spot }
@@ -94,6 +99,8 @@ export type HexBoardProps = {
   onCellClick?: (cell: OwnedCell) => void
   onPaint?: (cells: Array<OwnedCell | Spot>) => void
   orderPaths?: OrderPath[]
+  /** Drafted orders. The stroke listens here so the rest of the board does not render. */
+  liveOrders?: LiveOrders
   tokenSpots?: Record<string, Spot> | null
   /** Resolved march. Tokens glide along these hexes without redrawing the board. */
   march?: MarchPath[] | null

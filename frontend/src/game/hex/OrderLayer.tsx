@@ -1,6 +1,31 @@
+import { useMemo, useSyncExternalStore } from "react"
+
 import { useI18n } from "../../i18n/language"
-import type { BoardClash, BoardTrace, OrderPath, Spot } from "./boardTypes"
+import type { BoardClash, BoardTrace, LiveOrders, OrderPath, Spot } from "./boardTypes"
 import { hexCenter } from "./geometry"
+
+export function LiveOrderLayer({
+  store,
+  selectedId,
+  traces,
+  size,
+}: {
+  store: LiveOrders
+  selectedId?: string | null
+  traces: BoardTrace[]
+  size: number
+}) {
+  const strokes = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const orderPaths = useMemo(
+    () => strokes.map((stroke) => ({
+      spots: stroke.spots,
+      entered: stroke.entered,
+      selected: stroke.id === selectedId,
+    })),
+    [strokes, selectedId],
+  )
+  return <OrderLayer traces={traces} orderPaths={orderPaths} size={size} />
+}
 
 export function OrderLayer({
   traces,
