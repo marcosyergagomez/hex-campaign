@@ -125,6 +125,7 @@
   max-height: 75vh;
   overflow: auto;
   overflow-anchor: none;
+  overscroll-behavior: contain;
   display: flex;
   justify-content: safe center;
   align-items: safe center;
@@ -532,8 +533,16 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .map-studio-body {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .hex-tools button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
   }
 }

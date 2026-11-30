@@ -130,17 +130,28 @@
   filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
 }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .play-board.has-tray,
   .play-board.has-rail,
   .play-board.has-tray.has-rail {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .campaign-map.is-play .play-board > .hex-stage {
+    order: 1;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
   }
 
   .piece-rail {
+    flex: 0 0 auto;
     flex-direction: row;
     order: -1;
-    max-height: none;
+    max-height: 6.5rem;
   }
 
   .piece-rail li,
@@ -154,14 +165,52 @@
   }
 
   .deploy-tray {
+    flex: 0 0 auto;
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
     position: static;
+    max-height: 8.5rem;
   }
 
   .deploy-piece {
     width: 5.4rem;
+    min-height: 44px;
+  }
+
+  .army-modal {
+    align-items: end;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+  }
+
+  .army-dialog {
+    max-height: min(92dvh, 100%);
+    overflow: auto;
+  }
+
+  .army-dialog-art {
+    height: 140px;
+  }
+
+  .army-dialog-body {
+    padding: 16px 16px 4px;
+  }
+
+  .army-dialog-actions {
+    flex-wrap: wrap;
+  }
+
+  .army-dialog-actions button {
+    flex: 1 1 8rem;
+    min-height: 44px;
+  }
+
+  .orders-dock {
+    bottom: max(10px, env(safe-area-inset-bottom));
   }
 }
 
