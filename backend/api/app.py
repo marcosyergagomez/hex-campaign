@@ -19,6 +19,7 @@ from api.events import router as events_router
 from api.faults import install as install_faults
 from api.guard import AccountGuard
 from api.maps import router as map_router
+from api.overview import router as overview_router
 from api.pages import confirm_page, reset_page, result_page
 from api.player_session import ORIGIN_MESSAGE, same_origin
 from api.player_session import router as player_session_router
@@ -61,6 +62,7 @@ api.include_router(player_session_router)
 api.include_router(profile_router)
 api.include_router(campaign_router)
 api.include_router(map_router)
+api.include_router(overview_router)
 api.include_router(events_router)
 
 INVALID_LINK = "El enlace no es válido o ha caducado."

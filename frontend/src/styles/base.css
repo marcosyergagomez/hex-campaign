@@ -74,6 +74,43 @@ textarea {
   font-size: 1.15rem;
 }
 
+.gate-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.8rem, 1fr));
+  gap: 10px;
+  width: min(100%, 36rem);
+  margin: 28px 0 0;
+}
+
+.gate-board div {
+  margin: 0;
+  padding: 10px 12px 8px;
+  background: rgba(12, 9, 7, 0.55);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(4px);
+}
+
+.gate-board dt {
+  margin: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  color: var(--gold);
+}
+
+.gate-board dd {
+  margin: 6px 0 0;
+  font-family: Cinzel, Palatino, serif;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.gate-story .gate-board-note {
+  margin-top: 22px;
+  font-size: 0.95rem;
+}
+
 .panel {
   margin: 28px;
   padding: 72px 28px 32px;

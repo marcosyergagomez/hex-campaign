@@ -20,6 +20,16 @@
     font-size: 1.9rem;
   }
 
+  .gate-board {
+    width: 100%;
+    margin-top: 18px;
+    gap: 8px;
+  }
+
+  .gate-board dd {
+    font-size: 1.3rem;
+  }
+
   .panel {
     margin: 0;
     padding: 22px 20px 28px;
