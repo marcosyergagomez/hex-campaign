@@ -10,7 +10,9 @@ import {
 import { useI18n } from "../../i18n/language"
 import { presentError } from "../../presentError"
 import { PlayerIdentity } from "../PlayerIdentity"
+import { InviteLinkButton } from "./InviteLinkButton"
 import { MembersPanel } from "./MembersPanel"
+import { PendingInvitations } from "./PendingInvitations"
 import { RulesPanel } from "./RulesPanel"
 import type { CampaignSession } from "./useCampaignSession"
 
@@ -22,9 +24,10 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
   const activeMembers = loaded.members.filter((member) => member.status === "active")
   const seatsFull = activeMembers.length === campaign.rules.seats
   const allReady = activeMembers.length > 0 && activeMembers.every((member) => member.ready)
+  const staff = campaign.you?.role === "owner" || campaign.you?.role === "admin"
   const canStart = campaign.you?.role === "owner" && seatsFull && allReady
-  const canInvite = (campaign.you?.role === "owner" || campaign.you?.role === "admin") &&
-    activeMembers.length < campaign.rules.seats
+  const canInvite = staff && activeMembers.length < campaign.rules.seats
+  const canLink = campaign.you?.role === "owner" && !seatsFull
 
   async function saveBanner(faction: string, color: string) {
     await session.mutateCampaign(() => saveIdentity(loaded.id, loaded.revision, faction, color))
@@ -101,6 +104,8 @@ export function CampaignLobby({ session }: { session: CampaignSession }) {
           }}
         />
       </div>
+      {canLink ? <InviteLinkButton campaignId={loaded.id} disabled={session.busy} /> : null}
+      {staff ? <PendingInvitations campaignId={loaded.id} disabled={session.busy} /> : null}
     </>
   )
 }
