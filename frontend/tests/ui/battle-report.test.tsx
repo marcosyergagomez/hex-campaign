@@ -155,6 +155,29 @@ it("shows a disagreement while the report can still change", async () => {
   expect(screen.getByRole("button", { name: "Empate" })).toBeEnabled()
 })
 
+it("does not list a fortress the owner still holds", async () => {
+  const table = campaign(3)
+  table.fortresses = [{ q: 0, r: 0, player_id: "p2", holder_id: "p2", hold: 2 }]
+  table.battles = []
+  vi.mocked(getCampaign).mockResolvedValue(table)
+  page(<CampaignDetailPage />)
+  expect(await screen.findByRole("heading", { name: "La mesa" })).toBeInTheDocument()
+  expect(screen.queryByRole("region", { name: "Retención" })).not.toBeInTheDocument()
+})
+
+it("stops after a 409 once the battle deadline has passed", async () => {
+  const user = userEvent.setup()
+  vi.mocked(getCampaign)
+    .mockResolvedValueOnce(campaign(3))
+    .mockResolvedValueOnce(campaign(4, { due: true, yours: null }))
+  vi.mocked(reportCampaignBattle).mockRejectedValueOnce(new ApiError(409, {}))
+  page(<CampaignDetailPage />)
+  await user.click(await screen.findByRole("button", { name: "Gana Bea" }))
+  expect(await screen.findByText("El plazo venció. Un administrador tiene que anotarla.")).toBeInTheDocument()
+  expect(reportCampaignBattle).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText("No se ha podido anotar la batalla.")).not.toBeInTheDocument()
+})
+
 it("hides the form once the battle deadline has passed", async () => {
   vi.mocked(getCampaign).mockResolvedValue(campaign(3, { yours: null, due: true }))
   page(<CampaignDetailPage />)

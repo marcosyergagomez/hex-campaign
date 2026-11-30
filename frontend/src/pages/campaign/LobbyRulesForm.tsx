@@ -56,18 +56,33 @@ export function LobbyRulesForm({
   const { t } = useI18n()
   const [draft, setDraft] = useState(campaign.rules)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
   const savedRules = useRef<CampaignRules | null>(null)
+  const campaignSeen = useRef(campaign.id)
+  const base = useRef(campaign.rules)
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   const seats = seatChoices(campaign.rules.seats, seatedCount(campaign))
   const sights = visibilityChoices(campaign.rules.visibility)
   const days = numbered(Array.from({ length: 30 }, (_, index) => index + 1))
   const dirty = !sameEditable(draft, campaign.rules)
 
   useEffect(() => {
-    setDraft(campaign.rules)
+    if (campaignSeen.current !== campaign.id) {
+      campaignSeen.current = campaign.id
+      base.current = campaign.rules
+      setDraft(campaign.rules)
+      savedRules.current = null
+      setSaved(false)
+      return
+    }
+    const dirty = !sameEditable(draftRef.current, base.current)
+    base.current = campaign.rules
+    if (!dirty) setDraft(campaign.rules)
     if (savedRules.current && sameEditable(savedRules.current, campaign.rules)) return
     savedRules.current = null
     setSaved(false)
-  }, [campaign.revision, campaign.rules])
+  }, [campaign.id, campaign.revision, campaign.rules])
 
   function edit(next: CampaignRules) {
     savedRules.current = null
@@ -77,13 +92,16 @@ export function LobbyRulesForm({
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (!dirty || busy) return
+    if (!dirty || busy || saving) return
+    setSaving(true)
     try {
       await onSave(draft)
       savedRules.current = draft
       setSaved(true)
     } catch {
       setSaved(false)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -152,8 +170,8 @@ export function LobbyRulesForm({
             if (next !== null) edit({ ...draft, missed_turns: next })
           }}
         />
-        <button type="submit" disabled={busy || !dirty}>
-          {busy ? t("lobbyRulesSaving") : t("lobbyRulesSave")}
+        <button type="submit" disabled={busy || saving || !dirty}>
+          {saving ? t("lobbyRulesSaving") : t("lobbyRulesSave")}
         </button>
         {saved ? <p className="quiet" role="status">{t("lobbyRulesSaved")}</p> : null}
       </form>

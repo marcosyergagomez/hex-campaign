@@ -14,13 +14,13 @@ El buscador acepta el id exacto. El nombre puede repetirse y no busca. La descri
 
 El límite de tres aplica a cada plaza activa en campañas en curso (fases órdenes o batallas), no solo al creador. Crear o dejar una campaña en preparación no cuenta. Al pasar a órdenes, si algún asiento activo ya tiene tres en curso, la API responde 422 y no guarda el cambio. Quien lo provoca en su propia cuenta recibe «Ya tienes tres campañas en curso.» Si el invitado ya está en el tope, la frase es «Ese jugador ya tiene tres campañas en curso.» Una finalizada libera plaza. Seguir sentado después de ceder el puesto no abre otra plaza, porque la plaza activa sigue contando.
 
-Invitar es otra cosa. El propietario busca por alias y envía un aviso dentro de la aplicación, o genera un enlace. El enlace lleva un token distinto del id. En la base solo se guarda su resumen, igual que el enlace de confirmación del correo. Quien tiene el enlace ocupa una plaza libre antes de empezar.
+Invitar es otra cosa. El propietario busca por alias y envía un aviso dentro de la aplicación, o genera un enlace. El enlace lleva un token distinto del id. En la base solo se guarda su resumen, igual que el enlace de confirmación del correo. Quien tiene el enlace ocupa una plaza libre antes de empezar. El mismo enlace sigue valiendo para la plaza siguiente hasta que el propietario lo revoca o la campaña deja el reclutamiento.
 
 ## Fases y arranque
 
 Las fases son reclutamiento, colocación si colocan los jugadores, preparación si hay mapa de terrenos, órdenes, batallas pendientes y terminada. Revertir el último turno vuelve a órdenes. Las batallas de ese turno quedan en el registro marcadas como revertidas y dejan de aplicarse.
 
-Hasta que el propietario pulsa empezar puede cambiar las reglas y bajar el número de plazas, sin bajar de 2 ni de las plazas ya ocupadas. Al empezar quedan fijas. En ese momento se nombran el resto de administradores. Antes solo administra quien creó la campaña.
+Hasta que el propietario pulsa empezar puede cambiar las reglas y bajar el número de plazas, sin bajar de 2 ni de las plazas ya ocupadas. Si el mapa ya tiene fortalezas, se conservan las más separadas y se sueltan las que sobran. Al empezar quedan fijas. En ese momento se nombran el resto de administradores. Antes solo administra quien creó la campaña.
 
 Sin mapa de terrenos, el tablero sigue midiendo 19, 37 o 61 hexágonos axiales y no hay casillas infranqueables. Con un mapa guardado o generado, el tamaño es el del mapa (hoy 271, 397 o 547 en los preajustes) y el dominio aplica el catálogo de terrenos. El documento dibujado puede ser un subconjunto del disco: `game.hexes` copia esas casillas. `/api/map-scales` publica los preajustes. `POST /api/maps` con `cells` guarda un dibujo; `PUT /api/maps/{id}` actualiza solo dibujos; `POST /api/maps/{id}/copy` clona uno (también generado) a dibujo editable; `DELETE /api/maps/{id}` borra el atlas.
 

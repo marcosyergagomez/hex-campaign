@@ -24,7 +24,14 @@ export function useBattleReport(session: CampaignSession) {
           if (!(error instanceof ApiError) || error.status !== 409 || attempt === 1) throw error
           const fresh = await getCampaign(campaignId)
           session.accept(fresh, true)
-          if (fresh.revision === revision) throw error
+          const battle = fresh.battles.find((item) => item.id === battleId)
+          const reportable = Boolean(
+            battle && !battle.due && battle.result === null && !battle.reverted,
+          )
+          if (!reportable || fresh.revision === revision) {
+            if (!reportable) return
+            throw error
+          }
           revision = fresh.revision
         }
       }

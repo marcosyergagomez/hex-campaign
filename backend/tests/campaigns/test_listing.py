@@ -76,7 +76,7 @@ def test_lists_and_preview_do_not_read_the_document() -> None:
     assert campaign.turn == game.turn
     assert campaign.phase == "recruiting"
 
-    token = invite_link(owner, campaign.id)
+    token, _invitation_id = invite_link(owner, campaign.id)
     invite_alias(owner, campaign.id, game.revision, guest.alias)
     campaign.refresh_from_db()
 
