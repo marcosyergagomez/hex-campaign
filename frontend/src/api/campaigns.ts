@@ -263,6 +263,15 @@ export async function markCampaignReady(
   return campaign
 }
 
+export async function updateCampaignRules(
+  id: string,
+  revision: number,
+  name: string,
+  rules: CampaignRules,
+): Promise<CampaignDetail> {
+  return postCampaignAction(id, "/rules", { revision, name, rules })
+}
+
 export async function startCampaign(
   id: string,
   revision: number,

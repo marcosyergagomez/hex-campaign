@@ -20,6 +20,7 @@ import { CampaignLobby } from "./campaign/CampaignLobby"
 import { MembersPanel } from "./campaign/MembersPanel"
 import { PHASE_KEYS, statusKey } from "./campaign/phase"
 import { RulesPanel } from "./campaign/RulesPanel"
+import { WarStatus } from "./campaign/WarStatus"
 import { useBoardSelection } from "./campaign/useBoardSelection"
 import { useCampaignSession } from "./campaign/useCampaignSession"
 import { useOrders } from "./campaign/useOrders"
@@ -65,10 +66,13 @@ export function CampaignDetailPage() {
             <div>
               <h1>{campaign?.name ?? t("campaignDetail")}</h1>
               {campaign ? (
-                <p className="play-bar-phase">
-                  {t(statusKey(campaign.phase))}
-                  {campaign.phase !== "finished" ? ` · ${t(PHASE_KEYS[campaign.phase])}` : ""}
-                </p>
+                <>
+                  <p className="play-bar-phase">
+                    {t(statusKey(campaign.phase))}
+                    {campaign.phase !== "finished" ? ` · ${t(PHASE_KEYS[campaign.phase])}` : ""}
+                  </p>
+                  <WarStatus campaign={campaign} />
+                </>
               ) : null}
             </div>
           </div>

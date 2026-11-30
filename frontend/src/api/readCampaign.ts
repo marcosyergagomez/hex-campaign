@@ -12,6 +12,7 @@ import {
   type CampaignDetail,
   type CampaignHex,
   type CampaignMember,
+  type CampaignNotice,
   type CampaignRules,
   type CampaignSummary,
   type ChronicleEntry,
@@ -116,7 +117,19 @@ function readMember(value: unknown): CampaignMember | null {
   ) {
     return null
   }
-  return { player_id, alias, role, status, faction, color, ready, orders_locked }
+  const missed = "missed" in record ? readInt(record.missed, 0, 999) : undefined
+  if (missed === null) return null
+  return {
+    player_id,
+    alias,
+    role,
+    status,
+    faction,
+    color,
+    ready,
+    orders_locked,
+    ...(missed === undefined ? {} : { missed }),
+  }
 }
 
 function readCampaignHex(value: unknown): CampaignHex | null {
@@ -253,7 +266,44 @@ export function readDetailCampaign(value: unknown): CampaignDetail | null {
     prep_done: prep_done ?? [],
     prep,
     roads: record.phase === "preparing" ? roads : null,
+    ordersDue: record.orders_due === true,
+    notices: readNotices(record.notices),
   }
+}
+
+function readNotices(value: unknown): CampaignNotice[] {
+  if (!Array.isArray(value)) return []
+  const notices: CampaignNotice[] = []
+  for (const item of value) {
+    if (notices.length >= 30) break
+    if (!item || typeof item !== "object") continue
+    const record = item as Record<string, unknown>
+    const { code, player_id: playerId } = record
+    if (
+      typeof code !== "string" ||
+      code.length === 0 ||
+      code.length > 40 ||
+      CONTROL.test(code) ||
+      typeof playerId !== "string" ||
+      playerId.length === 0 ||
+      playerId.length > 64 ||
+      CONTROL.test(playerId)
+    ) {
+      continue
+    }
+    const notice: CampaignNotice = { code, playerId }
+    const cause = record.cause
+    if (
+      typeof cause === "string" &&
+      cause.length > 0 &&
+      cause.length <= 32 &&
+      !CONTROL.test(cause)
+    ) {
+      notice.cause = cause
+    }
+    notices.push(notice)
+  }
+  return notices
 }
 
 function readOrders(value: unknown): CampaignDetail["orders"] {

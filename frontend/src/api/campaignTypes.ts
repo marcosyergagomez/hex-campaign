@@ -71,6 +71,13 @@ export type CampaignMember = {
   color: string
   ready: boolean
   orders_locked: boolean
+  missed?: number
+}
+
+export type CampaignNotice = {
+  code: string
+  playerId: string
+  cause?: string
 }
 
 export type CampaignHex = ({ known: true; owner_id: string | null; sight: boolean } & MapCell)
@@ -179,6 +186,8 @@ export type CampaignDetail = {
   prep_done: string[]
   prep: "fort" | "roads" | "armies" | "waiting" | null
   roads: RoadPrep | null
+  ordersDue?: boolean
+  notices?: CampaignNotice[]
 }
 
 export const DEFAULT_CAMPAIGN_RULES: CampaignRules = {

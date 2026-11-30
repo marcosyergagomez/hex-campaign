@@ -71,6 +71,11 @@
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
+.lobby-rules {
+  display: grid;
+  gap: 12px;
+}
+
 .campaign-list {
   display: grid;
   gap: 22px;
