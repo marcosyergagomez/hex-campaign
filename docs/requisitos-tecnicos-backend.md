@@ -46,6 +46,22 @@ El silencio configurable es de 1 a 5 turnos seguidos sin orden. La plaza queda i
 
 Si hay que pasar el propietario, el dominio sortea entre quien sigue y no está inactivo. El aleatorio se inyecta para poder probarlo. Si no queda nadie, la campaña se cierra sin vencedor.
 
+## Portada
+
+`GET /api/overview` es público: no pide sesión, origen ni `X-CSRF-Token`. Sirve la franja de cifras de la portada, antes de entrar. El cuerpo son siete enteros y nada más: ni alias, ni correos, ni nombres de campaña.
+
+| Campo | Cuenta |
+| --- | --- |
+| `players` | Cuentas activas con el correo confirmado. |
+| `players_online` | Jugadores distintos con una sesión que aún sirve: no ha caducado, la última visita cae dentro del mismo plazo de inactividad de la sesión, y la cuenta sigue activa y confirmada. Dos navegadores del mismo jugador cuentan una vez. |
+| `campaigns` | Todas las filas, incluida la fase `setup`. |
+| `campaigns_live` | Fase `orders` o `battles`. |
+| `campaigns_preparing` | Fase `recruiting`, `placing` o `preparing`. |
+| `campaigns_finished` | Fase `finished`. |
+| `maps` | Mapas guardados. |
+
+La fase `setup` entra en `campaigns` y en ninguno de los tres grupos. El recuento lee columnas y tablas. No abre el JSON de una campaña y no añade un campo en `projection.py`. El proceso retiene la cifra 30 segundos; la respuesta sigue llevando `cache-control: no-store`. Los contadores de `telemetry.py` no salen en este cuerpo.
+
 ## Errores, topes y pruebas
 
 El dominio devuelve un código. La API lo traduce a una frase española fija y el frontend la pasa por el catálogo. Las frases de campaña viven en `backend/api/campaigns/http.py`; las de mapas, en `backend/api/maps.py`.
