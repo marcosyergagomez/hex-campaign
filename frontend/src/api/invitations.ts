@@ -44,6 +44,7 @@ export type CampaignInvitation = {
   id: string
   alias: string
   status: InvitationStatus
+  kind?: "alias" | "link"
 }
 
 export async function listCampaignInvitations(id: string): Promise<CampaignInvitation[]> {
@@ -61,7 +62,12 @@ export async function listCampaignInvitations(id: string): Promise<CampaignInvit
     ) {
       continue
     }
-    rows.push({ id: row.id, alias: row.alias, status })
+    rows.push({
+      id: row.id,
+      alias: row.alias,
+      status,
+      kind: row.kind === "link" ? "link" : "alias",
+    })
   }
   return rows
 }
@@ -99,15 +105,21 @@ export async function joinCampaign(id: string, revision: number): Promise<Campai
   return campaign
 }
 
-export async function createCampaignLink(id: string): Promise<string> {
+export async function createCampaignLink(id: string): Promise<{ token: string; id: string }> {
   const data = await request(`/api/campaigns/${encodeURIComponent(id)}/links`, {
     method: "POST",
     headers: csrfHeaders(),
   })
-  if (!data || typeof data !== "object" || !("token" in data)) throw new ApiError(201, {})
+  if (!data || typeof data !== "object" || !("token" in data) || !("id" in data)) {
+    throw new ApiError(201, {})
+  }
   const token = (data as { token: unknown }).token
+  const invitationId = (data as { id: unknown }).id
   if (typeof token !== "string" || token.length === 0 || token.length > 128) throw new ApiError(201, {})
-  return token
+  if (typeof invitationId !== "string" || invitationId.length === 0 || invitationId.length > 32) {
+    throw new ApiError(201, {})
+  }
+  return { token, id: invitationId }
 }
 
 export type ReceivedInvitation = {

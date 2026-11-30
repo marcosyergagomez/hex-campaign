@@ -593,3 +593,31 @@
 .play-board.has-tray.has-rail {
   grid-template-columns: 7.2rem minmax(0, 1fr) 13.5rem;
 }
+
+/* A short or narrow window used to give the whole height to the header, the
+   tray and the dock, and the hex viewport shrank to nothing. Keep a map and
+   let the page scroll. */
+@media (max-width: 800px), (max-height: 820px) {
+  .app-shell:has(.campaign-detail.is-playing) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .app-body:has(.campaign-detail.is-playing),
+  .campaign-detail.is-playing,
+  .campaign-map.is-play {
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+
+  .campaign-map.is-play {
+    grid-template-rows: auto auto auto;
+  }
+
+  .campaign-map.is-play .hex-viewport {
+    flex: 0 0 auto;
+    min-height: 16rem;
+    height: 16rem;
+  }
+}

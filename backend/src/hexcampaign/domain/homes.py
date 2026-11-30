@@ -1,5 +1,7 @@
 """Home disks, the first tokens, and the ground a seat may stand on."""
 
+from itertools import combinations
+
 from hexcampaign.domain.chronicle import remember
 from hexcampaign.domain.errors import DomainError
 from hexcampaign.domain.game import Army, Fortress, Game, Member, notice, seated
@@ -45,6 +47,21 @@ def _player_home_zone(game: Game, actor: str) -> set[Hex]:
         set(game.hexes),
         count=game.home_size,
     )
+
+
+def fit_anchors(anchors: list[Hex], seats: int) -> list[Hex]:
+    """Keep the widest fortress sites when the owner lowers the table."""
+    if seats < 1 or len(anchors) <= seats:
+        return list(anchors)
+    best: tuple[Hex, ...] | None = None
+    best_gap = -1
+    for combo in combinations(anchors, seats):
+        pairs = list(combinations(combo, 2))
+        gap = min(distance(left, right) for left, right in pairs) if pairs else 0
+        if gap > best_gap:
+            best_gap = gap
+            best = combo
+    return list(best) if best is not None else list(anchors[:seats])
 
 
 def _seat_centers(game: Game, players: list[Member]) -> list[Hex]:

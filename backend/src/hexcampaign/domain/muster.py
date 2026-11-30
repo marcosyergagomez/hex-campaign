@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from hexcampaign.domain.chronicle import remember
 from hexcampaign.domain.errors import DomainError
-from hexcampaign.domain.game import Game, bump, require_phase, require_player, seated
+from hexcampaign.domain.game import Army, Game, bump, require_phase, require_player, seated
 from hexcampaign.domain.hexes import Hex, deploy_reach, distance
 from hexcampaign.domain.homes import _standable, _territory
 from hexcampaign.domain.phases import open_first_turn
@@ -44,6 +44,9 @@ def describe_army(
         found.name = label(name, required=True)
         found.commander = label(commander, required=False)
         found.roster = roster_text(roster)
+    for entry in game.chronicle:
+        if entry.get("code") == "deployed" and entry.get("army_id") == found.id:
+            entry["name"] = found.name
     remember(game, "named", player_id=actor, army_id=found.id, name=found.name)
     if naming_step:
         _close_seat(game, actor, now)
@@ -88,8 +91,27 @@ def stand_token(
                 raise DomainError("order_illegal")
     army.q = cell.q
     army.r = cell.r
+    _stood(game, army)
     _close_seat(game, actor, now)
     return bump(game)
+
+
+def _stood(game: Game, army: Army) -> None:
+    """Keep one deployment line, at the spot this piece is standing on now."""
+    game.chronicle[:] = [
+        entry
+        for entry in game.chronicle
+        if entry.get("code") != "deployed" or entry.get("army_id") != army.id
+    ]
+    remember(
+        game,
+        "deployed",
+        player_id=army.player_id,
+        army_id=army.id,
+        name=army.name,
+        q=army.q,
+        r=army.r,
+    )
 
 
 def settle_preparation(game: Game, now: datetime) -> None:

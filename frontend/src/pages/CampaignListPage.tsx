@@ -31,6 +31,7 @@ function canLeave(row: CampaignSummary): boolean {
 export function CampaignListPage() {
   const { t } = useI18n()
   const mounted = useRef(true)
+  const listGen = useRef(0)
   const [rows, setRows] = useState<CampaignSummary[] | null>(null)
   const [tab, setTab] = useState<Tab>("active")
   const [pendingId, setPendingId] = useState<string | null>(null)
@@ -43,14 +44,15 @@ export function CampaignListPage() {
     let current = true
 
     async function load(quiet: boolean) {
+      const mine = ++listGen.current
       try {
         const found = await listCampaigns()
-        if (current) {
+        if (current && mine === listGen.current) {
           setRows(found)
           if (!quiet) setErrors({})
         }
       } catch (error: unknown) {
-        if (current && !quiet) {
+        if (current && mine === listGen.current && !quiet) {
           setErrors(presentError(error, "campaignsLoadFailed"))
         }
       }
@@ -206,6 +208,7 @@ export function CampaignListPage() {
                         name={row.name}
                         disabled={pendingId !== null}
                         onLeft={() => {
+                          listGen.current += 1
                           setRows((current) => (
                             current ? current.filter((item) => item.id !== row.id) : current
                           ))

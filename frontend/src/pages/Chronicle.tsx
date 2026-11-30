@@ -62,6 +62,8 @@ function sentence(
       return t("chronicleInvited", { alias: who })
     case "joined":
       return t("chronicleJoined", { alias: who })
+    case "lobby_ready":
+      return t("chronicleReady", { alias: who })
     case "started":
       return t("chronicleStarted", { alias: who })
     case "deployed":
@@ -100,6 +102,10 @@ function sentence(
       return t("chronicleExpelled", { actor: who, target: alias(entry.target_id) })
     case "left":
       return t("chronicleLeft", { alias: who })
+    case "withdrawn":
+      return t("chronicleWithdrawn", { alias: who })
+    case "restored":
+      return t("chronicleRestored", { alias: who, target: alias(entry.target_id) })
     case "promoted":
       return t("chroniclePromoted", { target: alias(entry.target_id) })
     case "reverted":

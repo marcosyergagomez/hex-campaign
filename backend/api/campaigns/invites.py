@@ -138,7 +138,8 @@ def post_decline_invitation(campaign_id: str, request: Request) -> Response:
 @django_sync
 def post_link(campaign_id: str, request: Request) -> Response:
     def action(user: User) -> Response:
-        return JSONResponse({"token": invite_link(user, campaign_id)}, status_code=201)
+        token, invitation_id = invite_link(user, campaign_id)
+        return JSONResponse({"token": token, "id": invitation_id}, status_code=201)
 
     return _run(request, action)
 
