@@ -702,7 +702,14 @@ def test_a_player_finishes_preparation_without_waiting_for_the_table() -> None:
     assert project(game, "2", NOW)["prep"] == "fort"
     assert army.at() is None
     beside = next(cell for cell in neighbors(fort) if cell in set(game.hexes))
+    game = stand_token(game, "1", army.id, beside, NOW)
     game = stand_token(game, "1", army.id, fort, NOW)
+    stood = [
+        item for item in game.chronicle
+        if item.get("code") == "deployed" and item.get("army_id") == army.id
+    ]
+    assert len(stood) == 1
+    assert stood[0]["q"] == fort.q and stood[0]["r"] == fort.r
     game = stand_token(game, "1", scout.id, beside, NOW)
     game = describe_army(game, "1", army.id, army.name, "Ana", "", "", NOW)
     assert "1" in game.prep_done

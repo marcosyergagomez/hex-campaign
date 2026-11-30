@@ -1,10 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactElement } from "react"
-import { MemoryRouter, Route, Routes } from "react-router-dom"
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom"
 import { beforeEach, expect, it, vi } from "vitest"
 
 import {
+  ApiError,
   createCampaignLink,
   declineCampaignInvitation,
   DEFAULT_CAMPAIGN_RULES,
@@ -23,6 +24,9 @@ import { LanguageProvider } from "../../src/i18n/language"
 import { NotificationBell } from "../../src/NotificationBell"
 import { CampaignDetailPage } from "../../src/pages/CampaignDetailPage"
 import { CampaignListPage } from "../../src/pages/CampaignListPage"
+import { CampaignLookup } from "../../src/pages/CampaignLookup"
+import { InviteLinkButton } from "../../src/pages/campaign/InviteLinkButton"
+import { PendingInvitations } from "../../src/pages/campaign/PendingInvitations"
 
 const ID = "11111111-1111-4111-8111-111111111111"
 
@@ -121,7 +125,7 @@ it("creates an invitation link and copies it", async () => {
     value: { writeText },
   })
   vi.mocked(getCampaign).mockResolvedValue(ownerCampaign())
-  vi.mocked(createCampaignLink).mockResolvedValue("token-secreto")
+  vi.mocked(createCampaignLink).mockResolvedValue({ token: "token-secreto", id: "9" })
   frame(`/campanas/${ID}`, <CampaignDetailPage />)
 
   await userEvent.click(await screen.findByRole("button", { name: "Crear enlace" }))
@@ -194,5 +198,102 @@ it("declines an invitation from the bell", async () => {
   })
   await waitFor(() => {
     expect(screen.queryByText("Invitación a «Costa norte»")).not.toBeInTheDocument()
+  })
+})
+
+const OTHER = "22222222-2222-4222-8222-222222222222"
+
+function LookupSwitch() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button type="button" onClick={() => navigate(`/campanas?invitacion=${OTHER}`)}>
+        Cambiar
+      </button>
+      <CampaignLookup />
+    </>
+  )
+}
+
+it("keeps the latest lookup when an older search answers last", async () => {
+  const pending: Array<(rows: { id: string; name: string; revision: number }[]) => void> = []
+  vi.mocked(listReceivedInvitations).mockImplementation(
+    () => new Promise((resolve) => {
+      pending.push(resolve)
+    }),
+  )
+  frame(`/campanas?invitacion=${ID}`, <LookupSwitch />)
+  expect(await screen.findByDisplayValue(ID)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "Cambiar" }))
+  expect(pending).toHaveLength(2)
+  pending[1]([{ id: OTHER, name: "Costa sur", revision: 1 }])
+  expect(await screen.findByText("Costa sur")).toBeInTheDocument()
+  pending[0]([{ id: ID, name: "Costa norte", revision: 3 }])
+  await waitFor(() => {
+    expect(screen.queryByText("Costa norte")).not.toBeInTheDocument()
+  })
+  expect(screen.getByText("Costa sur")).toBeInTheDocument()
+})
+
+it("reads the invitation again after a 409 and joins with the new revision", async () => {
+  vi.mocked(listCampaigns).mockResolvedValue([])
+  vi.mocked(listReceivedInvitations)
+    .mockResolvedValueOnce([{ id: ID, name: "Costa norte", revision: 3 }])
+    .mockResolvedValueOnce([{ id: ID, name: "Costa norte", revision: 4 }])
+  vi.mocked(joinCampaign)
+    .mockRejectedValueOnce(new ApiError(409, { revision: ["La campaña ha cambiado. Vuelve a leerla."] }))
+    .mockResolvedValueOnce(ownerCampaign())
+  frame("/campanas", <CampaignListPage />)
+  await userEvent.type(await screen.findByLabelText("Identificador de la campaña"), ID)
+  await userEvent.click(screen.getByRole("button", { name: "Buscar" }))
+  await userEvent.click(await screen.findByRole("button", { name: "Aceptar" }))
+  await waitFor(() => expect(joinCampaign).toHaveBeenCalledTimes(2))
+  expect(joinCampaign).toHaveBeenNthCalledWith(1, ID, 3)
+  expect(joinCampaign).toHaveBeenNthCalledWith(2, ID, 4)
+})
+
+it("drops a copied link when the owner opens another campaign", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  })
+  vi.mocked(createCampaignLink).mockResolvedValue({ token: "token-secreto", id: "9" })
+  const { rerender } = render(
+    <LanguageProvider>
+      <InviteLinkButton campaignId={ID} />
+    </LanguageProvider>,
+  )
+  await userEvent.click(screen.getByRole("button", { name: "Crear enlace" }))
+  expect(await screen.findByLabelText("Enlace de invitación")).toBeInTheDocument()
+  rerender(
+    <LanguageProvider>
+      <InviteLinkButton campaignId={OTHER} />
+    </LanguageProvider>,
+  )
+  expect(screen.queryByLabelText("Enlace de invitación")).not.toBeInTheDocument()
+})
+
+it("does not keep another campaign's invitations after the table changes", async () => {
+  let releaseFirst: (rows: { id: string; alias: string; status: "pending" }[]) => void = () => undefined
+  vi.mocked(listCampaignInvitations).mockImplementationOnce(
+    () => new Promise((resolve) => {
+      releaseFirst = resolve
+    }),
+  )
+  vi.mocked(listCampaignInvitations).mockResolvedValueOnce([])
+  const { rerender } = render(
+    <LanguageProvider>
+      <PendingInvitations campaignId={ID} />
+    </LanguageProvider>,
+  )
+  rerender(
+    <LanguageProvider>
+      <PendingInvitations campaignId={OTHER} />
+    </LanguageProvider>,
+  )
+  releaseFirst([{ id: "44", alias: "boa", status: "pending" }])
+  await waitFor(() => {
+    expect(screen.queryByText("boa")).not.toBeInTheDocument()
   })
 })

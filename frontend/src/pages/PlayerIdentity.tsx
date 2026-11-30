@@ -35,6 +35,7 @@ export function PlayerIdentity({
   const [faction, setFaction] = useState(campaign.you?.faction ?? "")
   const [color, setColor] = useState(campaign.you?.color ?? "")
   const [pending, setPending] = useState(false)
+  const [readyPending, setReadyPending] = useState(false)
   const [saved, setSaved] = useState(false)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const mounted = useRef(true)
@@ -109,19 +110,19 @@ export function PlayerIdentity({
   }
 
   async function toggleReady(ready: boolean) {
-    if (!onReady || pending || busy) return
+    if (!onReady || pending || readyPending || busy) return
     const invalid: Record<string, string[]> = {}
     if (ready && !faction) invalid.faction = [clientNotice("factionInvalid")]
     if (ready && !color) invalid.color = [clientNotice("colorInvalid")]
     else if (ready && takenBy(color)) invalid.color = [clientNotice("colorTaken")]
     setErrors(invalid)
     if (Object.keys(invalid).length > 0) return
-    setPending(true)
+    setReadyPending(true)
     try {
       await onReady(faction, color, ready)
       if (mounted.current) setSaved(false)
     } finally {
-      if (mounted.current) setPending(false)
+      if (mounted.current) setReadyPending(false)
     }
   }
 
@@ -205,10 +206,10 @@ export function PlayerIdentity({
               <input
                 type="checkbox"
                 checked={Boolean(campaign.you?.ready)}
-                disabled={pending || busy || !faction || !color || Boolean(takenBy(color))}
+                disabled={pending || readyPending || busy || !faction || !color || Boolean(takenBy(color))}
                 onChange={(event) => { void toggleReady(event.target.checked) }}
               />
-              <span>{pending ? t("lobbyReadySaving") : t("lobbyReady")}</span>
+              <span>{readyPending ? t("lobbyReadySaving") : t("lobbyReady")}</span>
             </label>
           ) : null}
           {campaign.you?.ready && recruiting ? (

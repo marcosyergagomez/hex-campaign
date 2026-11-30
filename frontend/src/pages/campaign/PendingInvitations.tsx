@@ -21,12 +21,15 @@ const STATUS_KEY: Record<InvitationStatus, MessageKey> = {
 export function PendingInvitations({
   campaignId,
   disabled = false,
+  onRevoke,
 }: {
   campaignId: string
   disabled?: boolean
+  onRevoke?: (invitationId: string) => void
 }) {
   const { t, text } = useI18n()
   const mounted = useRef(true)
+  const ticket = useRef(0)
   const [rows, setRows] = useState<CampaignInvitation[] | null>(null)
   const [acting, setActing] = useState<string | null>(null)
   const [notice, setNotice] = useState<MessageKey | null>(null)
@@ -34,40 +37,53 @@ export function PendingInvitations({
 
   useEffect(() => {
     mounted.current = true
-    let current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const mine = ++ticket.current
+    let active = true
+    setRows(null)
+    setNotice(null)
+    setErrors({})
+    setActing(null)
     listCampaignInvitations(campaignId)
       .then((found) => {
-        if (!current) return
+        if (!active || mine !== ticket.current) return
         setRows(found)
         setErrors({})
       })
       .catch((error: unknown) => {
-        if (current) setErrors(presentError(error, "inviteListFailed"))
+        if (active && mine === ticket.current) setErrors(presentError(error, "inviteListFailed"))
       })
     return () => {
-      current = false
-      mounted.current = false
+      active = false
     }
   }, [campaignId])
 
   async function act(invitationId: string, kind: "resend" | "revoke") {
     if (acting || disabled) return
+    const mine = ticket.current
+    const id = campaignId
     setActing(invitationId)
     setErrors({})
     setNotice(null)
     try {
-      if (kind === "revoke") await revokeCampaignInvitation(campaignId, invitationId)
-      else await resendCampaignInvitation(campaignId, invitationId)
-      const next = await listCampaignInvitations(campaignId)
-      if (!mounted.current) return
+      if (kind === "revoke") await revokeCampaignInvitation(id, invitationId)
+      else await resendCampaignInvitation(id, invitationId)
+      if (kind === "revoke") onRevoke?.(invitationId)
+      const next = await listCampaignInvitations(id)
+      if (!mounted.current || mine !== ticket.current) return
       setRows(next)
       if (kind === "resend") setNotice("inviteResent")
     } catch (error: unknown) {
-      if (mounted.current) {
+      if (mounted.current && mine === ticket.current) {
         setErrors(presentError(error, kind === "revoke" ? "inviteRevokeFailed" : "inviteResendFailed"))
       }
     } finally {
-      if (mounted.current) setActing(null)
+      if (mounted.current && mine === ticket.current) setActing(null)
     }
   }
 
@@ -88,20 +104,22 @@ export function PendingInvitations({
           {rows.map((row) => (
             <li key={row.id}>
               <span>
-                <strong>{row.alias}</strong>
+                <strong>{row.kind === "link" ? t("inviteLink") : row.alias}</strong>
                 {" · "}
                 {t(STATUS_KEY[row.status])}
               </span>
               {row.status === "pending" ? (
                 <span className="invite-status-actions">
-                  <button
-                    type="button"
-                    className="button-quiet"
-                    disabled={disabled || acting !== null}
-                    onClick={() => { void act(row.id, "resend") }}
-                  >
-                    {t("inviteResend")}
-                  </button>
+                  {row.kind === "link" ? null : (
+                    <button
+                      type="button"
+                      className="button-quiet"
+                      disabled={disabled || acting !== null}
+                      onClick={() => { void act(row.id, "resend") }}
+                    >
+                      {t("inviteResend")}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="button-quiet"

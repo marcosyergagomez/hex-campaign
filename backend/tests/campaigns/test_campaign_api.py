@@ -629,3 +629,52 @@ def test_cannot_invite_player_already_in_three_running() -> None:
     with pytest.raises(CampaignError) as refused:
         invite_alias(owner, lobby.id, game.revision, guest.alias)
     assert refused.value.code == "invitee_campaign_limit"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_link_seats_each_guest_until_the_owner_revokes_it(clients) -> None:
+    ana, boa = clients
+    owner = _player("enlace_dueno@example.com", "enlace_dueno")
+    first = _player("enlace_uno@example.com", "enlace_uno")
+    second = _player("enlace_dos@example.com", "enlace_dos")
+    _login(ana, owner.email)
+    _login(boa, first.email)
+    created = _write(ana, "/api/campaigns", {"name": "Enlace", "rules": {**RULES, "seats": 3}})
+    assert created.status_code == 201, created.text
+    campaign_id = created.json()["id"]
+    minted = _write(ana, f"/api/campaigns/{campaign_id}/links", {})
+    assert minted.status_code == 201, minted.text
+    token = minted.json()["token"]
+    invitation_id = minted.json()["id"]
+
+    own = _read(ana, f"/api/invitations/{token}")
+    assert own.status_code == 200, own.text
+    assert own.json()["joined"] is True
+    preview = _read(boa, f"/api/invitations/{token}").json()
+    assert preview["joined"] is False
+    joined = _write(boa, f"/api/invitations/{token}/accept", {"revision": preview["revision"]})
+    assert joined.status_code == 200, joined.text
+    still = _read(boa, f"/api/invitations/{token}")
+    assert still.status_code == 200, still.text
+    assert still.json()["joined"] is True
+
+    with TestClient(application, base_url="https://testserver") as cio:
+        _login(cio, second.email)
+        again = _read(cio, f"/api/invitations/{token}").json()
+        assert again["joined"] is False
+        seated = _write(
+            cio,
+            f"/api/invitations/{token}/accept",
+            {"revision": again["revision"]},
+        )
+        assert seated.status_code == 200, seated.text
+
+    listed = _read(ana, f"/api/campaigns/{campaign_id}/invitations")
+    assert listed.status_code == 200, listed.text
+    link = next(row for row in listed.json() if row["kind"] == "link")
+    assert link["id"] == invitation_id
+    assert link["status"] == "pending"
+    revoked = _write(ana, f"/api/campaigns/{campaign_id}/invitations/{invitation_id}/revoke", {})
+    assert revoked.status_code == 204, revoked.text
+    blocked = _read(boa, f"/api/invitations/{token}")
+    assert blocked.status_code == 404

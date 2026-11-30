@@ -5,6 +5,7 @@ import math
 import random
 from dataclasses import replace
 from datetime import UTC, datetime
+from itertools import combinations
 
 import pytest
 
@@ -709,6 +710,20 @@ def test_a_road_keeps_paying_for_the_hexes_after_the_eighth() -> None:
     walker = Walker("a", "p", cells[0], cells[1:], budget=1, paid=0)
     moved = walk([walker], plots, set(plots))
     assert moved.positions["a"] == cells[-1]
+
+
+def test_lowering_seats_on_a_map_keeps_the_widest_fortresses() -> None:
+    rules = _table(map_size=271, seats=3, visibility="total")
+    game = create_game("Norte", rules, "ana", "Ana")
+    lay(game, generate(271, 3, random.Random(1)), None)
+    original = list(game.anchors)
+    changed = change_rules(game, "ana", "Norte", replace(rules, seats=2))
+    assert changed.rules.seats == 2
+    assert len(changed.anchors) == 2
+    assert set(changed.anchors) <= set(original)
+    gap = distance(*changed.anchors)
+    widest = max(distance(left, right) for left, right in combinations(original, 2))
+    assert gap == widest
 
 
 def test_changing_rules_cannot_detach_the_ground() -> None:

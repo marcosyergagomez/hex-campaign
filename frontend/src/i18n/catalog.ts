@@ -81,6 +81,8 @@ const fromSpanish = [
   "alreadyJoined",
   "expelled",
   "invitationInvalid",
+  "battleClosed",
+  "battleUnknown",
 ] as const satisfies readonly MessageKey[]
 
 const knownMessages: Record<string, MessageKey> = indexSpanish(fromSpanish)

@@ -17,6 +17,7 @@ export function InvitePanel({ busy = false, onInvite }: Props) {
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<PlayerSuggestion[]>([])
+  const [settled, setSettled] = useState("")
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const [sent, setSent] = useState(false)
@@ -33,6 +34,7 @@ export function InvitePanel({ busy = false, onInvite }: Props) {
     const needle = query.trim()
     if (needle.length < 2) {
       setSuggestions([])
+      setSettled("")
       return
     }
     let current = true
@@ -41,11 +43,13 @@ export function InvitePanel({ busy = false, onInvite }: Props) {
         .then((found) => {
           if (!current) return
           setSuggestions(found)
+          setSettled(needle)
           setErrors({})
         })
         .catch((error: unknown) => {
           if (!current) return
           setSuggestions([])
+          setSettled(needle)
           setErrors(presentError(error, "invitePlayerNone"))
         })
     }, 180)
@@ -97,6 +101,7 @@ export function InvitePanel({ busy = false, onInvite }: Props) {
               onChange={(event) => {
                 setQuery(event.target.value)
                 setSelected(null)
+                setSettled("")
                 setSent(false)
               }}
             />
@@ -121,7 +126,7 @@ export function InvitePanel({ busy = false, onInvite }: Props) {
                 </li>
               ))}
             </ul>
-          ) : query.trim().length > 0 && Object.keys(errors).length === 0 ? (
+          ) : settled === query.trim() && query.trim().length > 1 && Object.keys(errors).length === 0 ? (
             <p className="quiet">{t("invitePlayerNone")}</p>
           ) : null}
           {Object.keys(errors).length > 0 ? (

@@ -3,10 +3,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom"
 
 import {
   acceptInvitation,
+  ApiError,
   declineCampaignInvitation,
   joinCampaign,
   listReceivedInvitations,
   previewInvitation,
+  type CampaignDetail,
   type InvitationPreview,
 } from "../api"
 import { clientNotice } from "../i18n/catalog"
@@ -25,6 +27,7 @@ export function CampaignLookup() {
   const [params] = useSearchParams()
   const fromLink = params.get(INVITATION_QUERY) ?? ""
   const mounted = useRef(true)
+  const request = useRef(0)
   const [query, setQuery] = useState(fromLink)
   const [pending, setPending] = useState(false)
   const [hit, setHit] = useState<Hit | null>(null)
@@ -38,6 +41,8 @@ export function CampaignLookup() {
   }, [])
 
   const lookup = useCallback(async (raw: string) => {
+    const stamp = ++request.current
+    const current = () => mounted.current && stamp === request.current
     const trimmed = raw.trim()
     if (trimmed.length === 0) {
       setHit(null)
@@ -50,12 +55,13 @@ export function CampaignLookup() {
       setErrors({ form: [clientNotice("invitationInvalid")] })
       return
     }
+    setHit(null)
     setPending(true)
     setErrors({})
     try {
       if (target.kind === "id") {
         const rows = await listReceivedInvitations()
-        if (!mounted.current) return
+        if (!current()) return
         const found = rows.find((row) => row.id.toLowerCase() === target.id)
         if (!found) {
           setHit(null)
@@ -66,19 +72,20 @@ export function CampaignLookup() {
         return
       }
       const preview = await previewInvitation(target.token)
-      if (!mounted.current) return
+      if (!current()) return
       setHit({ kind: "link", token: target.token, preview })
     } catch (error: unknown) {
-      if (!mounted.current) return
+      if (!current()) return
       setHit(null)
       const fallback = target.kind === "id" ? "campaignNotFound" : "invitationInvalid"
       setErrors(presentError(error, fallback))
     } finally {
-      if (mounted.current) setPending(false)
+      if (current()) setPending(false)
     }
   }, [])
 
   useEffect(() => {
+    setQuery(fromLink)
     if (fromLink.length === 0) return
     void lookup(fromLink)
   }, [fromLink, lookup])
@@ -88,7 +95,21 @@ export function CampaignLookup() {
     setPending(true)
     setErrors({})
     try {
-      const campaign = await joinCampaign(row.id, row.revision)
+      let revision = row.revision
+      let campaign: CampaignDetail | null = null
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          campaign = await joinCampaign(row.id, revision)
+          break
+        } catch (error: unknown) {
+          if (!(error instanceof ApiError) || error.status !== 409 || attempt === 1) throw error
+          const rows = await listReceivedInvitations()
+          const found = rows.find((item) => item.id.toLowerCase() === row.id.toLowerCase())
+          if (!found || found.revision === revision) throw error
+          revision = found.revision
+        }
+      }
+      if (!campaign) return
       if (mounted.current) navigate(`/campanas/${campaign.id}`)
     } catch (error: unknown) {
       if (mounted.current) setErrors(presentError(error, "inviteAcceptFailed"))
@@ -117,7 +138,20 @@ export function CampaignLookup() {
     setPending(true)
     setErrors({})
     try {
-      const campaign = await acceptInvitation(row.token, row.preview.revision)
+      let revision = row.preview.revision
+      let campaign: CampaignDetail | null = null
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          campaign = await acceptInvitation(row.token, revision)
+          break
+        } catch (error: unknown) {
+          if (!(error instanceof ApiError) || error.status !== 409 || attempt === 1) throw error
+          const preview = await previewInvitation(row.token)
+          if (preview.revision === revision) throw error
+          revision = preview.revision
+        }
+      }
+      if (!campaign) return
       if (mounted.current) navigate(`/campanas/${campaign.id}`)
     } catch (error: unknown) {
       if (mounted.current) setErrors(presentError(error, "inviteAcceptFailed"))

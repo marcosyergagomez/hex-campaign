@@ -24,7 +24,7 @@ from .access import (
 )
 from .errors import CampaignError, RevisionConflict
 from .match import _assert_running_capacity, _mutate
-from .models import Campaign, Invitation
+from .models import Campaign, Invitation, Seat
 from .notices import _as_int, _close_invite_notices, _notify_campaign_invite, mark_invite_read
 from .queries import card
 from .store import _save
@@ -102,10 +102,10 @@ def invite_alias(user, campaign_id, revision: int, alias: str) -> tuple[Campaign
 
 
 def list_invitations(user, campaign_id) -> list[dict[str, str]]:
-    """Staff see each alias invite: pending, accepted, declined by the player, or revoked."""
+    """Staff see alias invites and open links: pending, accepted, declined, or revoked."""
     campaign = _staff_campaign(user, campaign_id)
     rows = (
-        Invitation.objects.filter(campaign=campaign, invited_user__isnull=False)
+        Invitation.objects.filter(campaign=campaign)
         .select_related("invited_user")
         .only(
             "accepted_at",
@@ -123,6 +123,7 @@ def list_invitations(user, campaign_id) -> list[dict[str, str]]:
                 "id": str(row.pk),
                 "alias": account.alias if account is not None else "",
                 "status": _invitation_status(row),
+                "kind": "link" if account is None else "alias",
             }
         )
     return shown
@@ -167,7 +168,8 @@ def decline_invitation(user, campaign_id) -> None:
     _close_invite_notices(row)
 
 
-def invite_link(user, campaign_id) -> str:
+def invite_link(user, campaign_id) -> tuple[str, str]:
+    """A link stays open until the owner revokes it. Each acceptance takes one free seat."""
     raw = secrets.token_urlsafe(32)
     with transaction.atomic():
         _actor(user)
@@ -180,8 +182,8 @@ def invite_link(user, campaign_id) -> str:
                 raise DomainError("seat_full")
         except DomainError as exc:
             raise CampaignError(exc.code) from exc
-        Invitation.objects.create(campaign=campaign, token_hash=_digest(raw))
-    return raw
+        row = Invitation.objects.create(campaign=campaign, token_hash=_digest(raw))
+    return raw, str(row.pk)
 
 
 def accept_link(user, token: str, revision: int) -> tuple[Campaign, Game]:
@@ -234,7 +236,12 @@ def preview_link(user, token: str) -> dict[str, object]:
     )
     if found is None or found.invited_user_id not in {None, user.pk}:
         raise CampaignError("invitation_invalid")
-    return card(found.campaign)
+    joined = Seat.objects.filter(
+        campaign_id=found.campaign_id,
+        user=user,
+        status__in=["active", "eliminated"],
+    ).exists()
+    return card(found.campaign, joined=joined)
 
 
 def search_players(user, query: object) -> list[dict[str, str]]:
@@ -318,8 +325,10 @@ def _accept_locked(
         updated = accept_seat(game, str(account.pk), account.alias)
     except DomainError as exc:
         raise CampaignError(exc.code) from exc
-    found.accepted_at = timezone.now()
-    found.save(update_fields=["accepted_at"])
-    mark_invite_read(account, campaign.id)
+    # An alias invite is spent. A link stays pending so the next guest can use it.
+    if found.invited_user_id is not None:
+        found.accepted_at = timezone.now()
+        found.save(update_fields=["accepted_at"])
+        mark_invite_read(account, campaign.id)
     _save(campaign, updated)
     return campaign, updated

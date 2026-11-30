@@ -18,7 +18,13 @@ from hexcampaign.domain.game import (
     seated,
 )
 from hexcampaign.domain.hexes import disk
-from hexcampaign.domain.homes import _blank_armies, _deploy, _note_deployment, _open_player_homes
+from hexcampaign.domain.homes import (
+    _blank_armies,
+    _deploy,
+    _note_deployment,
+    _open_player_homes,
+    fit_anchors,
+)
 from hexcampaign.domain.identity import checked_color, checked_identity
 from hexcampaign.domain.phases import open_first_turn, open_preparation
 from hexcampaign.domain.rules import Rules, campaign_description, campaign_name
@@ -61,12 +67,12 @@ def change_rules(
             raise DomainError("rules_invalid")
         if rules.visibility not in {"total", "charted", "home"}:
             raise DomainError("rules_invalid")
-        if game.anchors and rules.seats != len(game.anchors):
-            raise DomainError("rules_invalid")
     game.name = campaign_name(name)
     if description is not None:
         game.description = campaign_description(description)
     game.rules = rules
+    if game.anchors and len(game.anchors) > rules.seats:
+        game.anchors = fit_anchors(game.anchors, rules.seats)
     if game.plots is None:
         game.hexes = list(disk(rules.map_size))
     remember(game, "rules_changed", player_id=actor)
@@ -199,11 +205,13 @@ def begin(game: Game, actor: str, admin_ids: list[str], now: datetime) -> Game:
     remember(game, "started", player_id=actor, placement=game.rules.placement)
     if game.rules.placement == "app":
         _deploy(game)
-        _note_deployment(game)
         if game.plots is not None:
+            # Roads lift every token. The chronicle records the spot the player
+            # actually stands, not this temporary seat on the fortress.
             open_preparation(game)
             game.fort_open = True
         else:
+            _note_deployment(game)
             open_first_turn(game, now)
     else:
         _blank_armies(game)
@@ -222,3 +230,5 @@ def drop_seat_count(game: Game) -> None:
     living_count = len(seated(game))
     offered = max(game.rules.seats - 1, living_count)
     game.rules = replace(game.rules, seats=offered)
+    if game.anchors and len(game.anchors) > offered:
+        game.anchors = fit_anchors(game.anchors, offered)
