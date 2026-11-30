@@ -46,6 +46,22 @@ El silencio configurable es de 1 a 5 turnos seguidos sin orden. La plaza queda i
 
 Si hay que pasar el propietario, el dominio sortea entre quien sigue y no está inactivo. El aleatorio se inyecta para poder probarlo. Si no queda nadie, la campaña se cierra sin vencedor.
 
+## Portada
+
+`GET /api/overview` es público: no pide sesión, origen ni `X-CSRF-Token`. Sirve la franja de cifras de la portada, antes de entrar. El cuerpo son siete enteros y nada más: ni alias, ni correos, ni nombres de campaña.
+
+| Campo | Cuenta |
+| --- | --- |
+| `players` | Cuentas activas con el correo confirmado. |
+| `playing` | Jugadores distintos que tienen abierta ahora la ficha de una campaña, con la pestaña a la vista. Dos pestañas del mismo jugador cuentan una. El listado, los mapas y el perfil no cuentan. Al salir o al ocultar la pestaña deja de contar; si el navegador se cierra sin avisar, deja de contar a los 25 segundos. |
+| `campaigns` | Todas las filas, incluida la fase `setup`. |
+| `campaigns_live` | Fase `orders` o `battles`. |
+| `campaigns_preparing` | Fase `recruiting`, `placing` o `preparing`. |
+| `campaigns_finished` | Fase `finished`. |
+| `maps` | Mapas guardados. |
+
+La fase `setup` entra en `campaigns` y en ninguno de los tres grupos. El recuento lee columnas y tablas. No abre el JSON de una campaña y no añade un campo en `projection.py`. `GET /api/overview` sigue sin sesión y sin cookie. `GET /api/overview/stream` empuja el mismo cuerpo cuando cambia quién está jugando, o cuando se guarda un usuario, una campaña o un mapa. Varios avisos seguidos comparten un solo recuento. El latido es `POST /api/presence` con sesión, origen y `X-CSRF-Token`. La respuesta de lectura sigue llevando `cache-control: no-store`. Los contadores de `telemetry.py` no salen en este cuerpo.
+
 ## Errores, topes y pruebas
 
 El dominio devuelve un código. La API lo traduce a una frase española fija y el frontend la pasa por el catálogo. Las frases de campaña viven en `backend/api/campaigns/http.py`; las de mapas, en `backend/api/maps.py`.

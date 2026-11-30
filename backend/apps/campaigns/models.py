@@ -51,6 +51,7 @@ class Campaign(models.Model):
         if fields is not None and extra:
             kwargs["update_fields"] = {*fields, *extra}
         super().save(*args, **kwargs)
+        _note_overview()
 
     def __str__(self) -> str:
         return self.name
@@ -172,5 +173,20 @@ class CampaignMap(models.Model):
             models.Index(fields=["owner", "created_at"], name="campaign_map_owner"),
         )
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        _note_overview()
+
+    def delete(self, *args, **kwargs):
+        deleted = super().delete(*args, **kwargs)
+        _note_overview()
+        return deleted
+
     def __str__(self) -> str:
         return self.name
+
+
+def _note_overview() -> None:
+    from apps.campaigns.overview_live import note_overview_changed
+
+    note_overview_changed()

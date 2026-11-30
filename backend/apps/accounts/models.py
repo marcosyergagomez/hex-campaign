@@ -119,6 +119,13 @@ class User(AbstractBaseUser, PermissionsMixin):
                 from apps.campaigns.match import deactivate_account
 
                 deactivate_account(self.pk)
+        if self.pk is not None and not self.is_active:
+            from apps.campaigns.presence import clear
+
+            clear(int(self.pk))
+        from apps.campaigns.overview_live import note_overview_changed
+
+        note_overview_changed()
 
     def _locked_credentials(self) -> dict[str, Any] | None:
         if not self.pk:
