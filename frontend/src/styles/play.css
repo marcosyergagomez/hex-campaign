@@ -594,10 +594,71 @@
   grid-template-columns: 7.2rem minmax(0, 1fr) 13.5rem;
 }
 
-/* A short or narrow window used to give the whole height to the header, the
-   tray and the dock, and the hex viewport shrank to nothing. Keep a map and
-   let the page scroll. */
-@media (max-width: 800px), (max-height: 820px) {
+/* Phone and iPad portrait. The map stays in the viewport column. Status,
+   pieces and the dock are capped so they cannot shrink the board to nothing. */
+@media (max-width: 900px) {
+  .play-bar {
+    gap: 8px 12px;
+    padding-bottom: 6px;
+  }
+
+  .play-bar-actions > button {
+    min-height: 44px;
+  }
+
+  .war-status,
+  .play-map-meta {
+    max-height: 5.5rem;
+    overflow: auto;
+  }
+
+  .campaign-detail.is-playing .admin-panel,
+  .campaign-detail.is-playing .campaign-details-toggle {
+    top: 7.25rem;
+    bottom: 0;
+    max-height: none;
+  }
+
+  .play-dock {
+    align-items: stretch;
+  }
+
+  .play-dock-copy {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .play-dock-actions {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .play-dock-actions > button,
+  .play-dock-actions .roads-prep button {
+    min-height: 44px;
+    flex: 1 1 8rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .play-dock {
+    max-height: 9.5rem;
+    overflow: auto;
+  }
+}
+
+/* iPad landscape and a short laptop: keep the status from eating the map. */
+@media (max-height: 820px) and (min-width: 901px) {
+  .war-status,
+  .play-map-meta {
+    max-height: 6.5rem;
+    overflow: auto;
+  }
+}
+
+/* A phone on its side is shorter than the chrome around the board. */
+@media (max-height: 500px) {
   .app-shell:has(.campaign-detail.is-playing) {
     height: auto;
     min-height: 100dvh;
@@ -619,5 +680,37 @@
     flex: 0 0 auto;
     min-height: 16rem;
     height: 16rem;
+  }
+
+  .play-dock {
+    max-height: none;
+  }
+}
+
+/* A short laptop used to give the whole height to the header, the tray and
+   the dock. Scroll, and keep a map tall enough to read. Comes after the
+   phone rule so a wide window keeps the taller map. */
+@media (max-height: 700px) and (min-width: 901px) {
+  .app-shell:has(.campaign-detail.is-playing) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .app-body:has(.campaign-detail.is-playing),
+  .campaign-detail.is-playing,
+  .campaign-map.is-play {
+    overflow: visible;
+    flex: 0 0 auto;
+  }
+
+  .campaign-map.is-play {
+    grid-template-rows: auto auto auto;
+  }
+
+  .campaign-map.is-play .hex-viewport {
+    flex: 0 0 auto;
+    min-height: 22rem;
+    height: 22rem;
   }
 }

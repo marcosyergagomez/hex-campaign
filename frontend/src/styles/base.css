@@ -19,9 +19,14 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 button,
@@ -30,6 +35,7 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
 }
 
 .gate {
@@ -193,9 +199,10 @@ textarea {
   overflow-y: auto;
 }
 
-@media (min-width: 801px) {
+@media (min-width: 901px) {
   .gate {
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
   }
 
@@ -258,6 +265,8 @@ textarea {
   background: var(--field);
   border: 1px solid var(--line);
   border-radius: 0;
+  /* 16px keeps iOS from zooming the page when a field is focused. */
+  font-size: 1rem;
 }
 
 textarea {
@@ -337,8 +346,8 @@ button:disabled {
 
 .language {
   position: fixed;
-  top: 40px;
-  right: 48px;
+  top: max(40px, calc(env(safe-area-inset-top) + 8px));
+  right: max(48px, calc(env(safe-area-inset-right) + 12px));
   z-index: 2;
 }
 
@@ -451,6 +460,13 @@ button:disabled {
 .circle-panel a:hover,
 .circle-panel button.is-active {
   background: rgba(197, 160, 89, 0.12);
+}
+
+@media (pointer: coarse) {
+  .circle-trigger {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
 }
 
 .circle-panel-alias {

@@ -1,7 +1,7 @@
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .language {
-    top: 12px;
-    right: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
   }
 
   .gate {
@@ -11,7 +11,11 @@
   }
 
   .gate-story {
-    padding: 64px 20px 16px;
+    padding:
+      max(64px, calc(env(safe-area-inset-top) + 52px))
+      max(20px, env(safe-area-inset-right))
+      16px
+      max(20px, env(safe-area-inset-left));
     justify-content: flex-end;
   }
 
@@ -36,16 +40,36 @@
 
   .panel {
     margin: 0;
-    padding: 22px 20px 28px;
+    padding:
+      22px
+      max(20px, env(safe-area-inset-right))
+      max(28px, calc(env(safe-area-inset-bottom) + 16px))
+      max(20px, env(safe-area-inset-left));
     min-height: 0;
   }
 
   .app-bar {
-    padding: 20px 16px 16px;
+    padding:
+      max(16px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      12px
+      max(16px, env(safe-area-inset-left));
+  }
+
+  .app-brand {
+    min-width: 0;
+  }
+
+  .app-nav {
+    flex-wrap: wrap;
+    gap: 10px 16px;
   }
 
   .app-body {
-    width: min(960px, calc(100% - 24px));
+    width: min(
+      960px,
+      calc(100% - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right) + 16px))
+    );
   }
 
   .app-user {
@@ -97,6 +121,20 @@
 
   .wizard-actions button {
     width: 100%;
+  }
+
+  .scrap-modal,
+  .appoint-modal {
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+  }
+
+  .scrap-modal-actions button,
+  .appoint-copy button {
+    min-height: 44px;
   }
 }
 
@@ -317,13 +355,18 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .map-editor-bar {
     align-items: stretch;
   }
 
   .map-editor-actions button {
-    flex: 1;
+    flex: 1 1 8rem;
+    min-height: 44px;
+  }
+
+  .map-editor-forts {
+    white-space: normal;
   }
 
   .map-editor-body {
@@ -332,10 +375,21 @@
 
   .map-editor-palette {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    max-height: none;
+    max-height: 11rem;
   }
 
   .map-palette-title {
     grid-column: 1 / -1;
+  }
+}
+
+@media (pointer: coarse) {
+  .map-tool-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-size-pick {
+    min-height: 44px;
   }
 }
