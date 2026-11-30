@@ -237,6 +237,22 @@
   gap: 8px;
 }
 
+.invite-link,
+.pending-invites,
+.campaign-lookup,
+.campaign-lookup-result {
+  display: grid;
+  gap: 10px;
+}
+
+.invite-link-actions,
+.campaign-lookup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 .app-body {
   width: min(960px, calc(100% - 40px));
   margin: 0 auto;

@@ -3,11 +3,11 @@ import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
 
 import {
-  joinCampaign,
   listNotifications,
   markNotificationRead,
   type AppNotification,
 } from "./api"
+import { NotificationInvite } from "./NotificationInvite"
 import { useI18n } from "./i18n/language"
 import { subscribeLive } from "./liveEvents"
 import { presentError } from "./presentError"
@@ -130,26 +130,6 @@ export function NotificationBell() {
     return () => document.removeEventListener("keydown", onKey)
   }, [appointment])
 
-  async function acceptInvite(note: AppNotification) {
-    const invite = campaignInvite(note)
-    if (!invite || pending) return
-    setPending(true)
-    setErrors({})
-    try {
-      await joinCampaign(invite.id, invite.revision)
-      if (!note.read) await markNotificationRead(note.id)
-      await refresh()
-      if (mounted.current) {
-        setOpen(false)
-        navigate(`/campanas/${invite.id}`)
-      }
-    } catch (error: unknown) {
-      if (mounted.current) setErrors(presentError(error, "inviteAcceptFailed"))
-    } finally {
-      if (mounted.current) setPending(false)
-    }
-  }
-
   async function acknowledge(note: AppNotification) {
     if (pending) return
     setPending(true)
@@ -228,10 +208,19 @@ export function NotificationBell() {
                     {!note.read ? <span className="notification-new">{t("notificationUnread")}</span> : null}
                   </div>
                   <div className="notification-item-actions">
-                    {invite && !note.read ? (
-                      <button type="button" disabled={pending} onClick={() => { void acceptInvite(note) }}>
-                        {t("inviteAccept")}
-                      </button>
+                    {invite ? (
+                      <NotificationInvite
+                        campaignId={invite.id}
+                        revision={invite.revision}
+                        noteId={note.id}
+                        unread={!note.read}
+                        pending={pending}
+                        onPending={setPending}
+                        onRefresh={refresh}
+                        onError={setErrors}
+                        onClose={() => setOpen(false)}
+                        onOpen={(campaignId) => navigate(`/campanas/${campaignId}`)}
+                      />
                     ) : null}
                     {!note.read ? (
                       <button
