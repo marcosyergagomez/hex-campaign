@@ -305,6 +305,80 @@
   gap: 8px;
 }
 
+.battle-reports,
+.hold-counter {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(192, 160, 98, 0.45);
+  background: rgba(16, 12, 9, 0.72);
+}
+
+.battle-reports h2,
+.hold-counter h2 {
+  margin: 0;
+  font-family: Cinzel, Palatino, serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.battle-report {
+  display: grid;
+  gap: 4px;
+}
+
+.battle-report p,
+.hold-counter li {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.hold-counter ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.battle-report-status {
+  color: var(--ink);
+}
+
+.battle-report span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.battle-reports button {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.battle-reports button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
+}
+
+.battle-reports button[aria-pressed="true"] {
+  color: var(--ink);
+}
+
 .campaign-map.is-play .hint {
   margin: 0;
   font-size: 0.8rem;

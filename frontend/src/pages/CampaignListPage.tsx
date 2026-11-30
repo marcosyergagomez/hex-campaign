@@ -8,6 +8,7 @@ import { useI18n } from "../i18n/language"
 import { subscribeLive } from "../liveEvents"
 import { presentError } from "../presentError"
 import { CampaignLookup } from "./CampaignLookup"
+import { LeaveCampaign } from "./LeaveCampaign"
 
 const CARD_PHOTOS = ["/campaign-hall.jpg", "/campaign-seal.jpg", "/campaign-fortress.jpg"] as const
 
@@ -199,14 +200,26 @@ export function CampaignListPage() {
                     </span>
                   </Link>
                   {canLeave(row) ? (
-                    <button
-                      type="button"
-                      className="button-quiet campaign-delete"
-                      disabled={pendingId === row.id}
-                      onClick={() => openConfirm(row)}
-                    >
-                      {pendingId === row.id ? t("deletingCampaign") : t("deleteCampaign")}
-                    </button>
+                    <div className="campaign-row-actions">
+                      <LeaveCampaign
+                        id={row.id}
+                        name={row.name}
+                        disabled={pendingId !== null}
+                        onLeft={() => {
+                          setRows((current) => (
+                            current ? current.filter((item) => item.id !== row.id) : current
+                          ))
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="button-quiet campaign-delete"
+                        disabled={pendingId === row.id}
+                        onClick={() => openConfirm(row)}
+                      >
+                        {pendingId === row.id ? t("deletingCampaign") : t("deleteCampaign")}
+                      </button>
+                    </div>
                   ) : null}
                 </li>
               ))}
