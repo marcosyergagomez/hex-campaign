@@ -34,6 +34,31 @@
   font-size: 0.82rem;
 }
 
+.war-status {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.war-status p {
+  margin: 0;
+}
+
+.war-status-due {
+  color: var(--gold);
+}
+
+.war-status ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .play-bar-actions {
   display: flex;
   flex-wrap: wrap;

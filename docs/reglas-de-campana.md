@@ -239,8 +239,8 @@ Desierto, mina y campo se salen y se ven como una llanura. Están en el catálog
 
 Queda para más adelante: comprar ejércitos con puntos, movimiento según unidades y raza, bajas que no sean destrucción total, y pueblos o puestos avanzados. Cuando existan pueblos o puestos, una expulsión también los borra si pertenecen al jugador expulsado. Borrar una cuenta no entra en esta versión: desactivar una cuenta, desde el admin, sí marca inactivas sus plazas.
 
-## Lo que la pantalla aún no cierra
+## Lo que la pantalla cierra
 
 El catálogo de terrenos ya rige las campañas con mapa. En la mesa ya están el reclutamiento, el estandarte, la invitación por alias, el enlace de invitación, la búsqueda por id, revocar, reenviar y rechazar una invitación, la preparación, las órdenes secretas y su resolución. Cada luchador anota vencedor o empate; si coinciden, el resultado se aplica. Un administrador ya puede cerrar un turno con órdenes pendientes, juzgar una batalla si los informes no coinciden o si el plazo se ha cumplido, expulsar, restaurar, promover y revertir el último turno. Quien está en la mesa puede abandonarla. Durante la guerra se ve el contador de retención de una fortaleza enemiga. Al terminar, la crónica enseña el desenlace.
 
-El servidor también aplica, y la pantalla todavía no ofrece: cambiar las reglas y bajar plazas antes de empezar, y nombrar administradores en el arranque. Durante la guerra no se ven los plazos, ni el silencio, ni los avisos de inactividad. Esas reglas siguen escritas arriba y no cambian.
+En el reclutamiento el propietario puede cambiar la visibilidad y los plazos y bajar las plazas. Ahí también nombra coadministradores, que quedan fijados al empezar. Durante órdenes y batallas la cabecera muestra el plazo vigente, si ya venció, el silencio de quien no cierra y la inactividad. Esas reglas siguen escritas arriba y no cambian.

@@ -63,6 +63,7 @@ export {
   saveIdentity,
   standCampaignArmy,
   startCampaign,
+  updateCampaignRules,
   type CampaignPulse,
   type FortMove,
 } from "./api/campaigns"
