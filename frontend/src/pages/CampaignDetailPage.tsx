@@ -23,12 +23,14 @@ import { RulesPanel } from "./campaign/RulesPanel"
 import { WarStatus } from "./campaign/WarStatus"
 import { useBoardSelection } from "./campaign/useBoardSelection"
 import { useCampaignSession } from "./campaign/useCampaignSession"
+import { usePlayingPresence } from "./campaign/usePlayingPresence"
 import { useOrders } from "./campaign/useOrders"
 import { usePreparation } from "./campaign/usePreparation"
 
 export function CampaignDetailPage() {
   const { t } = useI18n()
   const { id = "" } = useParams()
+  usePlayingPresence()
   const session = useCampaignSession(id)
   const selection = useBoardSelection()
   const prep = usePreparation(session, selection)

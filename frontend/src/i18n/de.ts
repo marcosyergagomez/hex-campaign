@@ -68,7 +68,7 @@ export const de: Record<MessageKey, string> = {
     "Eine Feldzugskarte für Miniaturen. Die Befehle werden hier abgeschlossen; die Schlacht wird am Tisch gespielt.",
   overviewTitle: "Die Tafel",
   overviewPlayers: "Spieler",
-  overviewOnline: "Am Tisch",
+  overviewOnline: "Spielt",
   overviewCampaigns: "Feldzüge",
   overviewLive: "Laufend",
   overviewPreparing: "Vorbereitung",

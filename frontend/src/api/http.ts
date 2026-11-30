@@ -74,7 +74,7 @@ export async function request(path: string, init: RequestInit): Promise<unknown>
   try {
     response = await fetch(path, {
       ...init,
-      credentials: "same-origin",
+      credentials: init.credentials ?? "same-origin",
       cache: "no-store",
       headers: {
         Accept: "application/json",
