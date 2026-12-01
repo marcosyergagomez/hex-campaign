@@ -393,3 +393,36 @@
     min-height: 44px;
   }
 }
+
+@media (max-width: 600px) {
+  .stage-hero,
+  .stage-hero .stage-copy {
+    min-height: 240px;
+  }
+
+  .campaign-card {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .campaign-card,
+  .campaign-blurb,
+  .field-note,
+  .play-dock-copy {
+    overflow-wrap: anywhere;
+  }
+
+  .map-editor-bar,
+  .map-editor-tools {
+    padding: 12px;
+  }
+
+  .map-size-field,
+  .map-size-picks,
+  .map-editor-actions {
+    width: 100%;
+  }
+
+  .map-size-pick {
+    min-width: 0;
+  }
+}

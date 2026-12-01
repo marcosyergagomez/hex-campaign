@@ -27,7 +27,10 @@ beforeEach(() => {
 
 it("registers an account and asks the player to check their email", async () => {
   const user = userEvent.setup()
-  vi.mocked(register).mockResolvedValue({ detail: "Cuenta creada." })
+  vi.mocked(register).mockResolvedValue({
+    detail: "Cuenta creada.",
+    emailVerificationRequired: true,
+  })
   render(
     <LanguageProvider>
       <RegisterPage />

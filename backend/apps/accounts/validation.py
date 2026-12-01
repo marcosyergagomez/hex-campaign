@@ -16,6 +16,7 @@ MAX_EMAIL_LENGTH = 254
 MAX_PASSWORD_LENGTH = 128
 ALIAS_MESSAGE = "El alias usa de 3 a 24 letras, números o guion bajo."
 EMAIL_TAKEN = "Este correo ya está registrado."
+DEMO_REGISTERED = "Cuenta activada en modo demo. Ya puedes iniciar sesión."
 PASSWORD_TOO_LONG = f"La contraseña admite como máximo {MAX_PASSWORD_LENGTH} caracteres."
 
 

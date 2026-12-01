@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
+import { Link } from "react-router-dom"
 
 import { register, type Sex } from "../api"
 import { Banner, Field } from "../form"
@@ -23,6 +24,7 @@ export function RegisterPage() {
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const [detail, setDetail] = useState("")
+  const [emailVerificationRequired, setEmailVerificationRequired] = useState(true)
 
   useEffect(() => {
     alive.current = true
@@ -53,6 +55,7 @@ export function RegisterPage() {
       }
       setPassword("")
       setDetail(accepted.detail)
+      setEmailVerificationRequired(accepted.emailVerificationRequired)
     } catch (error) {
       if (alive.current) {
         setErrors(presentError(error, "registerFailed"))
@@ -67,8 +70,9 @@ export function RegisterPage() {
   if (detail) {
     return (
       <div className="session">
-        <h2>{t("checkEmail")}</h2>
+        <h2>{t(emailVerificationRequired ? "checkEmail" : "accountReady")}</h2>
         <p>{text(detail)}</p>
+        {!emailVerificationRequired ? <Link to="/entrar">{t("signIn")}</Link> : null}
       </div>
     )
   }

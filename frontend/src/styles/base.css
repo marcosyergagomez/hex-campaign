@@ -437,6 +437,10 @@ button:disabled {
   z-index: 5;
   display: grid;
   gap: 2px;
+  max-width: calc(100vw - 24px);
+  max-height: min(70dvh, 32rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 
 .circle-panel button,
@@ -466,6 +470,14 @@ button:disabled {
   .circle-trigger {
     width: 2.75rem;
     height: 2.75rem;
+  }
+
+  .circle-panel button,
+  .circle-panel a,
+  .tabs a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 }
 

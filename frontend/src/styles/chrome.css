@@ -23,10 +23,12 @@
 .app-brand {
   display: grid;
   gap: 12px;
+  min-width: 0;
 }
 
 .app-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
 }
 
@@ -318,6 +320,13 @@
 }
 
 @media (pointer: coarse) {
+  .app-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 4px;
+  }
+
   .notification-trigger {
     min-width: 44px;
     height: 44px;
@@ -326,6 +335,15 @@
 
 /* The bell menu used to hang off the right edge and clip Accept / Decline. */
 @media (max-width: 700px) {
+  .app-bar {
+    gap: 12px;
+    align-items: center;
+  }
+
+  .app-user {
+    gap: 8px;
+  }
+
   .notification-panel {
     position: fixed;
     top: auto;

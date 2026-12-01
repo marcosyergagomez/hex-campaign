@@ -105,6 +105,8 @@ export const en = {
   logOut: "Log out",
   loggingOut: "Logging out…",
   checkEmail: "Check your email",
+  accountReady: "Account ready",
+  demoRegistered: "Account activated in demo mode. You can now sign in.",
   creating: "Creating…",
   language: "Language",
   accountMenu: "Account menu",

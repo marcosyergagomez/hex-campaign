@@ -48,7 +48,7 @@ from apps.accounts.registration import (
     confirm_email,
     register_account,
 )
-from apps.accounts.validation import SEX_MESSAGE
+from apps.accounts.validation import DEMO_REGISTERED, SEX_MESSAGE
 
 api = FastAPI(
     title="Hex Campaign",
@@ -74,6 +74,10 @@ _BUSY = "Demasiados intentos. Prueba de nuevo en unos minutos."
 
 class Accepted(BaseModel):
     detail: str
+
+
+class Registered(Accepted):
+    email_verification_required: bool = True
 
 
 class ErrorBody(BaseModel):
@@ -116,17 +120,19 @@ async def reject_invalid_body(request: Request, exc: RequestValidationError) -> 
 @api.post(
     "/api/users",
     status_code=202,
-    response_model=Accepted,
+    response_model=Registered,
+    response_model_exclude_unset=True,
     summary="Registrar una cuenta",
     description=(
         "Crea la cuenta y envía el enlace de confirmación. "
+        "En modo demo activa la cuenta sin enviar correo. "
         "Si el correo ya está confirmado, responde 422. "
         "Si el alta anterior no se confirmó, la nueva la sustituye."
     ),
     responses={422: {"model": ErrorBody}, 503: {"model": ErrorBody}},
 )
 @django_sync
-def register_user(payload: RegisterPayload, request: Request) -> JSONResponse | Accepted:
+def register_user(payload: RegisterPayload, request: Request) -> JSONResponse | Registered:
     if not same_origin(request):
         return JSONResponse(status_code=403, content={"errors": {"origin": [ORIGIN_MESSAGE]}})
     try:
@@ -150,7 +156,9 @@ def register_user(payload: RegisterPayload, request: Request) -> JSONResponse | 
             status_code=503,
             content={"errors": {"email": ["No se ha podido enviar el correo."]}},
         )
-    return Accepted(detail=ACCEPTED_DETAIL)
+    if settings.DEMO_MODE:
+        return Registered(detail=DEMO_REGISTERED, email_verification_required=False)
+    return Registered(detail=ACCEPTED_DETAIL)
 
 
 @api.get("/api/users/verify-email", summary="Página para confirmar el correo")

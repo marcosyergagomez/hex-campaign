@@ -63,6 +63,7 @@ else:
     }
 
 DEBUG = False
+DEMO_MODE = os.environ.get("DEMO_MODE", "false").strip().lower() == "true"
 ALLOWED_HOSTS: list[str] = []
 
 INSTALLED_APPS = [

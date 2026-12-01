@@ -261,6 +261,10 @@ def _take_pending_account(
 
 
 def _issue_confirmation(user: User, language: str) -> None:
+    if settings.DEMO_MODE:
+        user.email_verified_at = timezone.now()
+        user.save(update_fields=["email_verified_at"])
+        return
     raw_token = secrets.token_urlsafe(32)
     EmailVerification.objects.create(
         user=user,

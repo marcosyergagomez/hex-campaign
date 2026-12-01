@@ -74,8 +74,11 @@ it("shows the empty registration form and asks for a sex", async () => {
   expect(register).not.toHaveBeenCalled()
 })
 
-it("shows the confirmation when the account is accepted", async () => {
-  vi.mocked(register).mockResolvedValue({ detail: "Mira el correo." })
+it.each([true, false])("shows the correct next step when verification is %s", async (required) => {
+  vi.mocked(register).mockResolvedValue({
+    detail: required ? "Mira el correo." : "Cuenta activada en modo demo. Ya puedes iniciar sesión.",
+    emailVerificationRequired: required,
+  })
   page(<RegisterPage />)
   await userEvent.type(screen.getByLabelText("Correo"), "ada@example.com")
   await userEvent.type(screen.getByLabelText("Contraseña"), "una-clave-larga")
@@ -83,6 +86,16 @@ it("shows the confirmation when the account is accepted", async () => {
   await userEvent.type(screen.getByLabelText("Fecha de nacimiento"), "1990-01-02")
   await userEvent.selectOptions(screen.getByLabelText("Sexo"), "woman")
   await userEvent.click(screen.getByRole("button", { name: "Crear cuenta" }))
-  expect(await screen.findByRole("heading", { name: "Revisa el correo" })).toBeInTheDocument()
-  expect(screen.getByText("Mira el correo.")).toBeInTheDocument()
+  expect(await screen.findByRole("heading", {
+    name: required ? "Revisa el correo" : "Cuenta lista",
+  })).toBeInTheDocument()
+  if (required) {
+    expect(screen.getByText("Mira el correo.")).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument()
+  } else {
+    expect(screen.getByText("Cuenta activada en modo demo. Ya puedes iniciar sesión."))
+      .toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar")
+    expect(screen.queryByText("Revisa el correo")).not.toBeInTheDocument()
+  }
 })

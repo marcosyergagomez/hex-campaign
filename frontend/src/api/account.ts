@@ -147,16 +147,27 @@ export type Registration = {
   sex: Sex
 }
 
-export async function register(payload: Registration): Promise<{ detail: string }> {
-  const detail = readDetail(
-    await request("/api/users", {
+export async function register(payload: Registration): Promise<{
+  detail: string
+  emailVerificationRequired: boolean
+}> {
+  const response: unknown = await request("/api/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    }),
-  )
+    })
+  const detail = readDetail(response)
   if (!detail) {
     throw new ApiError(202, {})
   }
-  return { detail }
+  if (!response || typeof response !== "object") {
+    throw new ApiError(202, {})
+  }
+  const required = "email_verification_required" in response
+    ? response.email_verification_required
+    : true
+  if (typeof required !== "boolean") {
+    throw new ApiError(202, {})
+  }
+  return { detail, emailVerificationRequired: required }
 }

@@ -38,6 +38,22 @@ Cada respuesta de juego lleva un número de versión. La escritura lo repite. Si
 
 ## Batallas, plazos y cuentas
 
+### Registro en modo demo
+
+`DEMO_MODE` es `false` por defecto. Con `DEMO_MODE=true` en el entorno del servidor
+o en `.env`, las altas quedan confirmadas inmediatamente, sin crear un token ni enviar
+el correo de confirmación. Reinicia el servidor tras cambiar la variable.
+Este modo es solo para demostraciones: no acredita la propiedad del correo.
+No activa cuentas existentes en bloque ni reactiva cuentas deshabilitadas.
+Una nueva alta de una cuenta pendiente sigue las reglas habituales de sustitución,
+invalida su enlace anterior y queda confirmada. Se conservan las validaciones y los
+controles de origen, límites y duplicados. La recuperación de contraseña no cambia.
+
+`POST /api/users` conserva el estado 202 y `detail`. En modo demo añade
+`email_verification_required: false`; su ausencia equivale a `true` para mantener
+compatibilidad con el registro normal. La pantalla muestra la cuenta lista y un enlace
+para iniciar sesión, no crea una sesión automáticamente.
+
 Cada luchador anota vencedor o empate y puede cambiarlo hasta que ambos coinciden. Si no coinciden, o si el plazo se ha cumplido, solo un administrador cierra. No hay un proceso en segundo plano. El reloj es UTC y el plazo son 24 horas por día desde que se abre el turno o la batalla. Al leer o escribir se comprueba si ya venció. El turno no avanza solo.
 
 Desactivar la cuenta marca inactivas sus plazas en la misma transacción. El aviso al administrador es una nota dentro de la campaña. Esta versión no manda correo por eso. Borrar una cuenta no entra todavía.

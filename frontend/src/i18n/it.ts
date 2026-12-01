@@ -107,6 +107,8 @@ export const it: Record<MessageKey, string> = {
   logOut: "Esci",
   loggingOut: "Uscita…",
   checkEmail: "Controlla l'e-mail",
+  accountReady: "Account pronto",
+  demoRegistered: "Account attivato in modalità demo. Ora puoi accedere.",
   creating: "Creazione…",
   language: "Lingua",
   accountMenu: "Menu account",

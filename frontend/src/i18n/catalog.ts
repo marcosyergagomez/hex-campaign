@@ -57,6 +57,7 @@ const fromSpanish = [
   "tooLarge",
   "mailFailed",
   "acceptedDetail",
+  "demoRegistered",
   "rulesInvalid",
   "sheetIncomplete",
   "commanderTaken",

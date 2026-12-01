@@ -59,6 +59,57 @@ def client():
 
 
 @pytest.mark.django_db(transaction=True)
+def test_demo_register_allows_login_without_mail(client, mailoutbox, settings) -> None:
+    settings.DEMO_MODE = True
+    settings.EMAIL_BACKEND = f"{__name__}.BrokenBackend"
+    response = client.post("/api/users", json=_payload())
+    assert response.status_code == 202
+    assert response.json() == {
+        "detail": "Cuenta activada en modo demo. Ya puedes iniciar sesión.",
+        "email_verification_required": False,
+    }
+    assert User.objects.get().email_verified_at is not None
+    assert not EmailVerification.objects.exists()
+    assert not mailoutbox
+    login = client.post(
+        "/api/session",
+        json={"email": "ada@example.com", "password": "una-clave-larga"},
+    )
+    assert login.status_code == 200
+    duplicate = client.post("/api/users", json=_payload())
+    assert duplicate.status_code == 422
+    assert User.objects.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_demo_replaces_pending_account_and_invalidates_old_link(client, mailoutbox, settings):
+    settings.DEMO_MODE = False
+    assert client.post("/api/users", json=_payload()).status_code == 202
+    old_token = _token(mailoutbox[0].body)
+    settings.DEMO_MODE = True
+    response = client.post("/api/users", json=_payload(password="otra-clave-larga"))
+    assert response.status_code == 202
+    assert len(mailoutbox) == 1
+    assert not EmailVerification.objects.exists()
+    assert User.objects.get().email_verified_at is not None
+    assert User.objects.get().check_password("otra-clave-larga")
+    invalid = client.post(
+        "/api/users/verify-email",
+        json={"token": old_token, "password": "otra-clave-larga"},
+    )
+    assert invalid.status_code == 400
+
+
+@pytest.mark.django_db(transaction=True)
+def test_demo_does_not_reactivate_disabled_accounts(client, settings) -> None:
+    settings.DEMO_MODE = True
+    assert client.post("/api/users", json=_payload()).status_code == 202
+    User.objects.update(is_active=False)
+    assert client.post("/api/users", json=_payload()).status_code == 422
+    assert User.objects.get().is_active is False
+
+
+@pytest.mark.django_db(transaction=True)
 def test_register_rejects_a_cross_site_origin(client) -> None:
     blocked = client.post(
         "/api/users",

@@ -817,6 +817,13 @@
 /* A finger on an iPad is coarse, and the tablet is wider than a phone.
    The chronicle must not be allowed to shrink the map away. */
 @media (pointer: coarse) {
+  .admin-panel button,
+  .play-bar-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .campaign-detail.is-playing .chronicle {
     flex: 0 1 7rem;
     min-height: 0;
@@ -830,15 +837,12 @@
   }
 }
 
-/* A phone on its side is wide enough to match the short-laptop rule and then
-   lose the dock under a fixed-height map. Fit the bar, the map and the dock
-   in one screen. A desktop window wider than 1100px keeps the rule above. */
+/* Short touch screens scroll rather than hide instructions or shrink targets. */
 @media (max-height: 500px) and (max-width: 1100px) and (pointer: coarse) {
   .app-shell:has(.campaign-detail.is-playing) {
-    height: 100dvh;
-    max-height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
   }
 
   .app-shell:has(.campaign-detail.is-playing) .app-bar {
@@ -849,7 +853,7 @@
   }
 
   .app-shell:has(.campaign-detail.is-playing) .app-nav {
-    display: none;
+    display: flex;
   }
 
   .app-shell:has(.campaign-detail.is-playing) .app-brand {
@@ -858,23 +862,23 @@
 
   .app-shell:has(.campaign-detail.is-playing) .circle-trigger,
   .app-shell:has(.campaign-detail.is-playing) .notification-trigger {
-    width: 32px;
-    height: 32px;
-    min-height: 32px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
 
   .app-body:has(.campaign-detail.is-playing) {
-    overflow: hidden;
-    flex: 1 1 auto;
+    overflow: visible;
+    flex: 0 0 auto;
     min-height: 0;
     gap: 4px;
-    padding: 0 8px max(4px, env(safe-area-inset-bottom));
+    padding: 0 max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   }
 
   .campaign-detail.is-playing,
   .campaign-map.is-play {
-    overflow: hidden;
-    flex: 1 1 auto;
+    overflow: visible;
+    flex: 0 0 auto;
     min-height: 0;
   }
 
@@ -914,7 +918,7 @@
   }
 
   .play-bar-actions > button {
-    min-height: 36px;
+    min-height: 44px;
     padding: 6px 10px;
   }
 
@@ -926,7 +930,7 @@
 
   .campaign-map.is-play {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
     gap: 4px;
   }
 
@@ -956,9 +960,9 @@
   }
 
   .campaign-map.is-play .hex-viewport {
-    flex: 1 1 auto;
-    height: auto;
-    min-height: 0;
+    flex: 0 0 auto;
+    height: 16rem;
+    min-height: 16rem;
   }
 
   .campaign-detail.is-playing .chronicle {
@@ -983,8 +987,8 @@
   }
 
   .campaign-map.is-play .hex-tools button {
-    min-width: 32px;
-    min-height: 32px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 2px 8px;
   }
 
@@ -1004,11 +1008,11 @@
   }
 
   .play-dock {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     max-height: none;
     padding: 4px 8px;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .play-dock-copy {
@@ -1019,12 +1023,12 @@
   .play-dock-copy .hint,
   .play-dock-copy .quiet,
   .play-dock-copy .prep-alert {
-    display: none;
+    display: block;
   }
 
   .play-dock-actions > button,
   .play-dock-actions .roads-prep button {
-    min-height: 36px;
+    min-height: 44px;
     padding: 6px 10px;
   }
 }
