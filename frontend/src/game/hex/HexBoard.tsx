@@ -100,6 +100,7 @@ export function HexBoard({
   const pickRef = useRef<BoardPick>({ onCellClick, onPaint, beginPaint })
   pickRef.current = {
     onCellClick: (cell) => {
+      if (pointer.finger.current.moved) return
       if (performance.now() - pointer.draggedAt.current < 250) return
       onCellClick?.(cell)
     },
@@ -143,12 +144,14 @@ export function HexBoard({
             ["--mark" as string]: markColor,
             ["--mark-fill" as string]: markColor ? markTint(markColor, 0.3) : undefined,
           }}
+          onPointerDown={pointer.onPointerDown}
           onPointerMove={pointer.onPointerMove}
           onPointerUp={pointer.onPointerUp}
           viewBox={`${minX} ${minY} ${width} ${height}`}
           role="img"
           aria-label={t("mapsTitle")}
           data-picking={onCellClick || onPaint ? "true" : undefined}
+          data-panning={onCellClick && !onPaint ? "true" : undefined}
         >
           <ArtDefinitions id={boardId} size={size} />
           {tokens.length > 0 ? <TokenDefinitions id={boardId} /> : null}

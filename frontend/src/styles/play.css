@@ -606,10 +606,65 @@
     min-height: 44px;
   }
 
+  .app-shell:has(.campaign-detail.is-playing) .app-bar {
+    gap: 6px 12px;
+    padding: 6px 12px 4px;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-left: max(12px, env(safe-area-inset-left));
+  }
+
+  .app-shell:has(.campaign-detail.is-playing) .app-brand {
+    gap: 2px;
+  }
+
+  .app-shell:has(.campaign-detail.is-playing) .mark {
+    font-size: 0.68rem;
+  }
+
+  .play-bar h1 {
+    font-size: 1.2rem;
+  }
+
   .war-status,
   .play-map-meta {
-    max-height: 5.5rem;
+    max-height: 3.1rem;
     overflow: auto;
+  }
+
+  .campaign-map.is-play {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-width: 0;
+  }
+
+  .campaign-map.is-play .play-board,
+  .campaign-map.is-play .hex-stage,
+  .campaign-map.is-play .hex-viewport,
+  .campaign-map.is-play .hex-board,
+  .campaign-map.is-play .piece-rail,
+  .campaign-map.is-play .deploy-tray {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .campaign-map.is-play .hex-viewport {
+    min-height: 0;
+  }
+
+  .campaign-map.is-play .piece-rail {
+    flex-wrap: wrap;
+    overflow: auto;
+  }
+
+  .campaign-detail.is-playing .chronicle {
+    flex: 0 1 8.5rem;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .campaign-map.is-play .hex-caption {
+    min-height: 1.35rem;
+    margin-top: 4px;
   }
 
   .campaign-detail.is-playing .admin-panel,
@@ -643,8 +698,17 @@
 
 @media (max-width: 700px) {
   .play-dock {
-    max-height: 9.5rem;
+    max-height: 6rem;
     overflow: auto;
+  }
+
+  .campaign-map.is-play .deploy-tray {
+    max-height: 6rem;
+  }
+
+  .war-status,
+  .play-map-meta {
+    max-height: 2.75rem;
   }
 }
 
@@ -712,5 +776,204 @@
     flex: 0 0 auto;
     min-height: 22rem;
     height: 22rem;
+  }
+}
+
+/* A phone on its side is wide enough to match the short-laptop rule and then
+   lose the dock under a fixed-height map. Fit the bar, the map and the dock
+   in one screen. A desktop window wider than 1100px keeps the rule above. */
+@media (max-height: 500px) and (max-width: 1100px) and (pointer: coarse) {
+  .app-shell:has(.campaign-detail.is-playing) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell:has(.campaign-detail.is-playing) .app-bar {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 4px 10px;
+    padding-top: max(4px, env(safe-area-inset-top));
+  }
+
+  .app-shell:has(.campaign-detail.is-playing) .app-nav {
+    display: none;
+  }
+
+  .app-shell:has(.campaign-detail.is-playing) .app-brand {
+    gap: 0;
+  }
+
+  .app-shell:has(.campaign-detail.is-playing) .circle-trigger,
+  .app-shell:has(.campaign-detail.is-playing) .notification-trigger {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+
+  .app-body:has(.campaign-detail.is-playing) {
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 4px;
+    padding: 0 8px max(4px, env(safe-area-inset-bottom));
+  }
+
+  .campaign-detail.is-playing,
+  .campaign-map.is-play {
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .campaign-detail.is-playing {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .play-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 2px;
+  }
+
+  .play-bar-copy {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .play-bar-copy > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+  }
+
+  .play-bar h1 {
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .play-bar-actions > button {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  .war-status,
+  .play-map-meta {
+    max-height: 1.45rem;
+    overflow: auto;
+  }
+
+  .campaign-map.is-play {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+
+  .play-board,
+  .play-board.has-tray,
+  .play-board.has-rail,
+  .play-board.has-tray.has-rail {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .campaign-map.is-play .play-board > .hex-stage {
+    position: relative;
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .campaign-map.is-play .play-board,
+  .campaign-map.is-play .hex-stage,
+  .campaign-map.is-play .hex-viewport,
+  .campaign-map.is-play .hex-board {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .campaign-map.is-play .hex-viewport {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .campaign-detail.is-playing .chronicle {
+    flex: 0 1 4.5rem;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .campaign-map.is-play .hex-caption {
+    min-height: 0;
+    max-height: 1.2rem;
+    margin-top: 2px;
+    overflow: hidden;
+  }
+
+  .campaign-map.is-play .hex-tools {
+    position: absolute;
+    z-index: 2;
+    top: 4px;
+    right: 4px;
+    margin: 0;
+  }
+
+  .campaign-map.is-play .hex-tools button {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 2px 8px;
+  }
+
+  .campaign-map.is-play .piece-rail {
+    order: -1;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    max-height: 2.4rem;
+    overflow: auto;
+  }
+
+  .campaign-map.is-play .deploy-tray {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: 4.25rem;
+    overflow: auto;
+  }
+
+  .play-dock {
+    flex-wrap: nowrap;
+    align-items: center;
+    max-height: none;
+    padding: 4px 8px;
+    overflow: hidden;
+  }
+
+  .play-dock-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .play-dock-copy .hint,
+  .play-dock-copy .quiet,
+  .play-dock-copy .prep-alert {
+    display: none;
+  }
+
+  .play-dock-actions > button,
+  .play-dock-actions .roads-prep button {
+    min-height: 36px;
+    padding: 6px 10px;
   }
 }

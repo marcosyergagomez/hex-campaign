@@ -56,7 +56,15 @@ export function useBoardPointer({
   }
   const tokenPress = useRef<TokenPress | null>(null)
   const tokenTap = useRef<TokenTap | null>(null)
+  const finger = useRef({ x: 0, y: 0, moved: false })
   const [dragging, setDragging] = useState(false)
+
+  function onPointerDown(event: PointerEvent<SVGElement>) {
+    if (event.pointerType === "mouse") return
+    finger.current.x = event.clientX
+    finger.current.y = event.clientY
+    finger.current.moved = false
+  }
 
   function hexFromEvent(event: PointerEvent<SVGElement>): Spot | null {
     const svg = svgRef.current
@@ -97,6 +105,11 @@ export function useBoardPointer({
   }, [])
 
   function onPointerMove(event: PointerEvent<SVGElement>) {
+    if (event.pointerType !== "mouse") {
+      const dx = event.clientX - finger.current.x
+      const dy = event.clientY - finger.current.y
+      if (dx * dx + dy * dy > 64) finger.current.moved = true
+    }
     const start = tokenPress.current
     // A click used to leave the press armed, so the next hover painted a march.
     const mouseReleased = event.pointerType === "mouse" && (event.buttons & 1) === 0
@@ -142,5 +155,5 @@ export function useBoardPointer({
     if (id && spot && onTokenDrop && moved) onTokenDrop(id, spot)
   }
 
-  return { svgRef, dragging, tokenPress, tokenTap, draggedAt, onPointerMove, onPointerUp }
+  return { svgRef, dragging, tokenPress, tokenTap, draggedAt, finger, onPointerDown, onPointerMove, onPointerUp }
 }

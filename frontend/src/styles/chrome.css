@@ -323,3 +323,42 @@
     height: 44px;
   }
 }
+
+/* The bell menu used to hang off the right edge and clip Accept / Decline. */
+@media (max-width: 700px) {
+  .notification-panel {
+    position: fixed;
+    top: auto;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    width: auto;
+    max-height: min(72dvh, 560px);
+    z-index: 40;
+    overflow: auto;
+  }
+
+  .notification-list {
+    max-height: none;
+  }
+
+  .notification-item-actions,
+  .campaign-lookup-actions,
+  .invite-status-actions,
+  .invite-actions,
+  .invite-link-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .notification-item-actions button,
+  .campaign-lookup-actions button,
+  .invite-status-actions button,
+  .invite-actions button,
+  .invite-link-actions button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0;
+  }
+}

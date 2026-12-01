@@ -565,3 +565,19 @@
     padding: 8px 12px;
   }
 }
+
+/* A finger on a playable hex pans the board. The map editor keeps touch-action: none. */
+@media (any-pointer: coarse) {
+  .hex-board[data-panning="true"] .hex-edge,
+  .hex-board[data-panning="true"] .hex-ghost {
+    touch-action: pan-x pan-y;
+  }
+
+  .hex-token-hit {
+    touch-action: none;
+  }
+
+  .hex-viewport {
+    -webkit-overflow-scrolling: touch;
+  }
+}
