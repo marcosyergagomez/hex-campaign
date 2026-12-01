@@ -697,6 +697,41 @@
 }
 
 @media (max-width: 700px) {
+  .play-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .play-bar-copy,
+  .play-bar-copy > div,
+  .play-bar h1 {
+    min-width: 0;
+  }
+
+  .play-bar h1 {
+    font-size: 1.05rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .play-bar-actions {
+    flex: 0 0 auto;
+  }
+
+  .campaign-map.is-play .hex-stage {
+    position: relative;
+  }
+
+  .campaign-map.is-play .hex-tools {
+    position: absolute;
+    z-index: 2;
+    top: 4px;
+    right: 4px;
+    margin: 0;
+    max-width: calc(100% - 8px);
+  }
+
   .play-dock {
     max-height: 6rem;
     overflow: auto;
@@ -776,6 +811,22 @@
     flex: 0 0 auto;
     min-height: 22rem;
     height: 22rem;
+  }
+}
+
+/* A finger on an iPad is coarse, and the tablet is wider than a phone.
+   The chronicle must not be allowed to shrink the map away. */
+@media (pointer: coarse) {
+  .campaign-detail.is-playing .chronicle {
+    flex: 0 1 7rem;
+    min-height: 0;
+    max-height: 7rem;
+    overflow: auto;
+  }
+
+  .battle-reports button {
+    min-height: 44px;
+    padding: 8px 12px;
   }
 }
 
