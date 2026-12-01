@@ -100,7 +100,7 @@ npm run test:maps
 npm run test:e2e
 ```
 
-`npm run lint`, `npm test` and `npm run build` are what the frontend workflow runs. `npm run build` is the TypeScript check and the bundle. `npm run test:maps` runs Vitest on `tests/orders.test.ts` and `tests/terrain-parity.test.ts`, then Node's test runner on `tests/courses.test.mjs`. `npm run test:e2e` is Playwright and is not part of CI. After a terrain change, also run this from `backend/`:
+`npm run lint`, `npm test` and `npm run build` are what the frontend workflow runs first. `npm run build` is the TypeScript check and the bundle. `npm run test:maps` runs Vitest on `tests/orders.test.ts` and `tests/terrain-parity.test.ts`, then Node's test runner on `tests/courses.test.mjs`. `npm run test:e2e` is Playwright and runs in the `e2e` job of `.github/workflows/ci.yml`. After a terrain change, also run this from `backend/`:
 
 ```bash
 pytest tests/domain/test_terrain.py tests/domain/test_movement_contract.py tests/campaigns/test_map_api.py
@@ -168,6 +168,6 @@ npm run test:maps
 npm run test:e2e
 ```
 
-`npm run lint`, `npm test` y `npm run build` son los del workflow del navegador. `npm run build` comprueba TypeScript y empaqueta. `npm run test:maps` lanza Vitest sobre las órdenes y la paridad del terreno, y después el ejecutor de Node sobre `tests/courses.test.mjs`. `npm run test:e2e` es Playwright y no entra en el CI.
+`npm run lint`, `npm test` y `npm run build` son los del workflow del navegador. `npm run build` comprueba TypeScript y empaqueta. `npm run test:maps` lanza Vitest sobre las órdenes y la paridad del terreno, y después el ejecutor de Node sobre `tests/courses.test.mjs`. `npm run test:e2e` es Playwright y corre en el job `e2e` de `.github/workflows/ci.yml`.
 
 Quien ya confirmó el correo y tiene la cuenta activa entra con `POST /api/session`. La respuesta deja `__Host-session` (HttpOnly) y `__Host-csrf`. Para cerrar sesión hay que devolver ese segundo valor en la cabecera `X-CSRF-Token`. En la base solo se guarda un HMAC-SHA256 de cada secreto, con la clave `SESSION_PEPPER`: una copia de la base no sirve para entrar. La cookie dura como mucho 180 días y se cierra sola si pasan 60 días sin visita. La campaña sigue guardada. Una cuenta puede tener 10 sesiones y cualquiera de ellas sirve para todas las campañas. Cerrar sesión solo cierra ese navegador. Cambiar la contraseña o desactivar la cuenta cierra todas. Si el correo no existe, no está confirmado o la contraseña no coincide, la respuesta es el mismo 401. El `Origin` o el `Referer` tienen que ser `API_ORIGIN`, y el mapa tiene que servirse en ese origen. Esta cookie no es la del admin de Django.
